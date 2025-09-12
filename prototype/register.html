@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI自习室 - 用户注册</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #4a5568;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 1.1em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-row .form-group {
+            margin-bottom: 0;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin-right: 10px;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            font-size: 0.9em;
+            color: #718096;
+        }
+
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .login-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #48bb78, #38a169);
+            width: 33%;
+            transition: width 0.5s ease;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 0 5px;
+            background: #f7fafc;
+            color: #718096;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .step.active {
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .step.completed {
+            background: rgba(72, 187, 120, 0.1);
+            color: #48bb78;
+        }
+
+        .form-section {
+            display: none;
+        }
+
+        .form-section.active {
+            display: block;
+        }
+
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .subject-option {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .subject-option:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .subject-option.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .grade-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .grade-option {
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            background: white;
+        }
+
+        .grade-option:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .grade-option.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .grade-option h4 {
+            margin: 0 0 5px 0;
+            color: #4a5568;
+        }
+
+        .grade-option p {
+            margin: 0;
+            color: #718096;
+            font-size: 0.9em;
+        }
+
+        .error-message {
+            color: #e53e3e;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .success-message {
+            color: #48bb78;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 AI自习室</h1>
+            <p>创建您的学习账户，开始智能学习之旅</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="step-indicator">
+            <div class="step active" id="step1">基本信息</div>
+            <div class="step" id="step2">学习偏好</div>
+            <div class="step" id="step3">完成注册</div>
+        </div>
+
+        <form id="registrationForm">
+            <!-- 第一步：基本信息 -->
+            <div class="form-section active" id="section1">
+                <h3 style="margin-bottom: 20px; color: #4a5568;">📝 基本信息</h3>
+                
+                <div class="form-group">
+                    <label for="name">姓名 *</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="age">年龄 *</label>
+                        <input type="number" id="age" name="age" min="8" max="18" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">性别</label>
+                        <select id="gender" name="gender">
+                            <option value="">请选择</option>
+                            <option value="male">男</option>
+                            <option value="female">女</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="grade">年级 *</label>
+                        <select id="grade" name="grade" required>
+                            <option value="">请选择年级</option>
+                            <option value="小学三年级">小学三年级</option>
+                            <option value="小学四年级">小学四年级</option>
+                            <option value="小学五年级">小学五年级</option>
+                            <option value="小学六年级">小学六年级</option>
+                            <option value="初中一年级">初中一年级</option>
+                            <option value="初中二年级">初中二年级</option>
+                            <option value="初中三年级">初中三年级</option>
+                            <option value="高中一年级">高中一年级</option>
+                            <option value="高中二年级">高中二年级</option>
+                            <option value="高中三年级">高中三年级</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="school">学校名称</label>
+                        <input type="text" id="school" name="school" placeholder="请输入学校名称">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">邮箱 *</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">手机号</label>
+                    <input type="tel" id="phone" name="phone" placeholder="请输入手机号">
+                </div>
+
+                <button type="button" class="btn" onclick="nextStep(2)">下一步</button>
+            </div>
+
+            <!-- 第二步：学习偏好 -->
+            <div class="form-section" id="section2">
+                <h3 style="margin-bottom: 20px; color: #4a5568;">🎯 学习偏好</h3>
+                
+                <div class="form-group">
+                    <label>感兴趣的学科 *</label>
+                    <div class="subjects-grid">
+                        <div class="subject-option" onclick="toggleSubject(this, '数学')">
+                            <div>📐 数学</div>
+                        </div>
+                        <div class="subject-option" onclick="toggleSubject(this, '语文')">
+                            <div>📚 语文</div>
+                        </div>
+                        <div class="subject-option" onclick="toggleSubject(this, '英语')">
+                            <div>🔤 英语</div>
+                        </div>
+                        <div class="subject-option" onclick="toggleSubject(this, '物理')">
+                            <div>⚡ 物理</div>
+                        </div>
+                        <div class="subject-option" onclick="toggleSubject(this, '化学')">
+                            <div>🧪 化学</div>
+                        </div>
+                        <div class="subject-option" onclick="toggleSubject(this, '生物')">
+                            <div>🌱 生物</div>
+                        </div>
+                        <div class="subject-option" onclick="toggleSubject(this, '科学')">
+                            <div>🔬 科学</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>学习目标 *</label>
+                    <select id="target_level" name="target_level" required>
+                        <option value="">请选择学习目标</option>
+                        <option value="基础提升">基础提升</option>
+                        <option value="成绩进步">成绩进步</option>
+                        <option value="竞赛准备">竞赛准备</option>
+                        <option value="全国竞赛">全国竞赛</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>每日学习时间</label>
+                    <select id="daily_time" name="daily_time">
+                        <option value="">请选择</option>
+                        <option value="30分钟">30分钟</option>
+                        <option value="1小时">1小时</option>
+                        <option value="1.5小时">1.5小时</option>
+                        <option value="2小时">2小时</option>
+                        <option value="2小时以上">2小时以上</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>学习风格偏好</label>
+                    <select id="learning_style" name="learning_style">
+                        <option value="">请选择</option>
+                        <option value="视觉学习">视觉学习（图表、图像）</option>
+                        <option value="听觉学习">听觉学习（音频、讲解）</option>
+                        <option value="实践学习">实践学习（动手操作）</option>
+                        <option value="混合学习">混合学习</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="weak_subjects">薄弱科目</label>
+                    <input type="text" id="weak_subjects" name="weak_subjects" placeholder="请输入需要重点提升的科目">
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn" onclick="prevStep(1)" style="flex: 1;">上一步</button>
+                    <button type="button" class="btn" onclick="nextStep(3)" style="flex: 1;">下一步</button>
+                </div>
+            </div>
+
+            <!-- 第三步：完成注册 -->
+            <div class="form-section" id="section3">
+                <h3 style="margin-bottom: 20px; color: #4a5568;">✅ 完成注册</h3>
+                
+                <div class="form-group">
+                    <label for="username">用户名 *</label>
+                    <input type="text" id="username" name="username" required>
+                    <div class="error-message" id="usernameError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">密码 *</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">确认密码 *</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" required>
+                    <div class="error-message" id="passwordError"></div>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="agreeTerms" required>
+                    <label for="agreeTerms">我同意 <a href="#" style="color: #667eea;">用户协议</a> 和 <a href="#" style="color: #667eea;">隐私政策</a></label>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="agreeNewsletter">
+                    <label for="agreeNewsletter">接收学习提醒和最新功能通知</label>
+                </div>
+
+                <button type="submit" class="btn btn-secondary">完成注册</button>
+                <button type="button" class="btn" onclick="prevStep(2)" style="margin-top: 10px;">上一步</button>
+            </div>
+        </form>
+
+        <div class="login-link">
+            <p>已有账户？ <a href="login.html">立即登录</a></p>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let selectedSubjects = [];
+
+        function nextStep(step) {
+            if (validateCurrentStep()) {
+                hideAllSections();
+                showSection(step);
+                updateProgress(step);
+                updateStepIndicator(step);
+                currentStep = step;
+            }
+        }
+
+        function prevStep(step) {
+            hideAllSections();
+            showSection(step);
+            updateProgress(step);
+            updateStepIndicator(step);
+            currentStep = step;
+        }
+
+        function hideAllSections() {
+            document.querySelectorAll('.form-section').forEach(section => {
+                section.classList.remove('active');
+            });
+        }
+
+        function showSection(step) {
+            document.getElementById(`section${step}`).classList.add('active');
+        }
+
+        function updateProgress(step) {
+            const progress = (step / 3) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        function updateStepIndicator(step) {
+            document.querySelectorAll('.step').forEach((stepEl, index) => {
+                stepEl.classList.remove('active', 'completed');
+                if (index + 1 < step) {
+                    stepEl.classList.add('completed');
+                } else if (index + 1 === step) {
+                    stepEl.classList.add('active');
+                }
+            });
+        }
+
+        function toggleSubject(element, subject) {
+            element.classList.toggle('selected');
+            if (element.classList.contains('selected')) {
+                selectedSubjects.push(subject);
+            } else {
+                selectedSubjects = selectedSubjects.filter(s => s !== subject);
+            }
+        }
+
+        function validateCurrentStep() {
+            if (currentStep === 1) {
+                const name = document.getElementById('name').value;
+                const age = document.getElementById('age').value;
+                const grade = document.getElementById('grade').value;
+                const email = document.getElementById('email').value;
+
+                if (!name || !age || !grade || !email) {
+                    alert('请填写所有必填字段');
+                    return false;
+                }
+            } else if (currentStep === 2) {
+                if (selectedSubjects.length === 0) {
+                    alert('请至少选择一个感兴趣的学科');
+                    return false;
+                }
+                const targetLevel = document.getElementById('target_level').value;
+                if (!targetLevel) {
+                    alert('请选择学习目标');
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // 用户名检查
+        document.getElementById('username').addEventListener('blur', function() {
+            const username = this.value;
+            const errorDiv = document.getElementById('usernameError');
+            
+            if (username.length < 3) {
+                errorDiv.textContent = '用户名至少需要3个字符';
+                return;
+            }
+            
+            // 模拟检查用户名是否已存在
+            setTimeout(() => {
+                if (username === 'admin' || username === 'test') {
+                    errorDiv.textContent = '用户名已存在，请选择其他用户名';
+                } else {
+                    errorDiv.textContent = '✅ 用户名可用';
+                    errorDiv.className = 'success-message';
+                }
+            }, 500);
+        });
+
+        // 密码确认
+        document.getElementById('confirmPassword').addEventListener('input', function() {
+            const password = document.getElementById('password').value;
+            const confirmPassword = this.value;
+            const errorDiv = document.getElementById('passwordError');
+            
+            if (confirmPassword && password !== confirmPassword) {
+                errorDiv.textContent = '密码不匹配';
+            } else if (confirmPassword && password === confirmPassword) {
+                errorDiv.textContent = '✅ 密码匹配';
+                errorDiv.className = 'success-message';
+            } else {
+                errorDiv.textContent = '';
+            }
+        });
+
+        // 表单提交
+        document.getElementById('registrationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (selectedSubjects.length === 0) {
+                alert('请至少选择一个感兴趣的学科');
+                return;
+            }
+
+            const formData = new FormData(this);
+            const userData = {
+                name: formData.get('name'),
+                age: parseInt(formData.get('age')),
+                grade: formData.get('grade'),
+                school: formData.get('school'),
+                email: formData.get('email'),
+                phone: formData.get('phone'),
+                gender: formData.get('gender'),
+                subjects: selectedSubjects,
+                target_level: formData.get('target_level'),
+                daily_time: formData.get('daily_time'),
+                learning_style: formData.get('learning_style'),
+                weak_subjects: formData.get('weak_subjects'),
+                username: formData.get('username'),
+                password: formData.get('password')
+            };
+
+            // 模拟注册成功
+            alert('注册成功！正在跳转到学习界面...');
+            
+            // 保存用户数据到本地存储
+            localStorage.setItem('userData', JSON.stringify(userData));
+            localStorage.setItem('isLoggedIn', 'true');
+            
+            // 跳转到主界面
+            setTimeout(() => {
+                window.location.href = 'dashboard.html';
+            }, 1000);
+        });
+
+        // 页面加载时检查是否已登录
+        window.addEventListener('load', function() {
+            if (localStorage.getItem('isLoggedIn') === 'true') {
+                window.location.href = 'dashboard.html';
+            }
+        });
+    </script>
+</body>
+</html>
+

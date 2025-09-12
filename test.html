@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI自习室 - 测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .link {
+            display: block;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            text-decoration: none;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            text-align: center;
+            transition: background 0.3s;
+        }
+        .link:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .status {
+            background: rgba(0, 255, 0, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 AI自习室 - 测试页面</h1>
+        
+        <div class="status">
+            ✅ 服务器运行正常！<br>
+            📍 当前时间: <span id="currentTime"></span>
+        </div>
+        
+        <h2>📚 可用页面：</h2>
+        
+        <a href="prototype/index.html" class="link">
+            🏠 首页 - 项目介绍和入口
+        </a>
+        
+        <a href="prototype/login.html" class="link">
+            🔐 登录页面
+        </a>
+        
+        <a href="prototype/register.html" class="link">
+            📝 注册页面
+        </a>
+        
+        <a href="prototype/dashboard.html" class="link">
+            📊 个人学习中心
+        </a>
+        
+        <a href="prototype/ai-tutor.html" class="link">
+            🤖 AI导师对话 (主要功能)
+        </a>
+        
+        <h2>🔧 服务状态：</h2>
+        <div style="background: rgba(255, 255, 255, 0.1); padding: 15px; border-radius: 8px;">
+            <p>✅ 前端服务器: http://localhost:8000</p>
+            <p>✅ 后端API: http://localhost:5001</p>
+            <p>✅ Ollama服务: http://localhost:11434</p>
+        </div>
+        
+        <h2>🚀 快速开始：</h2>
+        <ol>
+            <li>点击"AI导师对话"开始体验</li>
+            <li>在右侧选择适合的模型</li>
+            <li>点击"几何题目"生成题目</li>
+            <li>与AI导师对话学习</li>
+        </ol>
+    </div>
+    
+    <script>
+        document.getElementById('currentTime').textContent = new Date().toLocaleString('zh-CN');
+    </script>
+</body>
+</html>

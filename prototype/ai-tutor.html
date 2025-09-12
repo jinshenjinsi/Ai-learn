@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI自习室 - AI导师对话</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 0;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .back-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9em;
+        }
+
+        .back-btn:hover {
+            background: #5a67d8;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+
+        .chat-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 120px);
+        }
+
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .ai-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .ai-info h3 {
+            color: #4a5568;
+            margin-bottom: 5px;
+        }
+
+        .ai-info p {
+            color: #718096;
+            font-size: 0.9em;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #48bb78;
+            margin-left: auto;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            max-width: 80%;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .message.ai .message-avatar {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+        }
+
+        .message-content {
+            background: #f7fafc;
+            padding: 12px 16px;
+            border-radius: 15px;
+            position: relative;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .message.ai .message-content {
+            background: #f7fafc;
+            color: #4a5568;
+        }
+
+        .message-time {
+            font-size: 0.8em;
+            color: #a0aec0;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .message.user .message-time {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .send-btn:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-action {
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            color: #667eea;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .quick-action:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .sidebar-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .sidebar-card h3 {
+            color: #4a5568;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .recommended-content {
+            list-style: none;
+        }
+
+        .content-item {
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .content-item:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .content-item h4 {
+            color: #4a5568;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .content-item p {
+            color: #718096;
+            font-size: 0.8em;
+        }
+
+        .content-type {
+            display: inline-block;
+            background: rgba(72, 187, 120, 0.1);
+            color: #48bb78;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.7em;
+            margin-right: 5px;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            color: #718096;
+            font-style: italic;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #718096;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .learning-suggestion {
+            background: rgba(72, 187, 120, 0.1);
+            border: 1px solid rgba(72, 187, 120, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .learning-suggestion h4 {
+            color: #48bb78;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .suggestion-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .suggestion-btn {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .suggestion-btn:hover {
+            background: #38a169;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                order: -1;
+            }
+            
+            .chat-container {
+                height: calc(100vh - 200px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="logo">🎓 AI自习室</div>
+            <a href="dashboard.html" class="back-btn">← 返回学习中心</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="chat-container">
+            <div class="chat-header">
+                <div class="ai-avatar">🤖</div>
+                <div class="ai-info">
+                    <h3>AI导师小智</h3>
+                    <p>您的专属学习助手，随时为您答疑解惑</p>
+                    <div id="aiMode" style="font-size: 0.8em; color: #48bb78; margin-top: 5px;">
+                        🤖 智能模式 (本地LLM)
+                    </div>
+                </div>
+                <div class="status-indicator"></div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai">
+                    <div class="message-avatar">🤖</div>
+                    <div class="message-content">
+                        <div>你好！我是你的AI导师小智 👋</div>
+                        <div>我可以帮助你：</div>
+                        <div>• 解答学习问题</div>
+                        <div>• 推荐学习内容</div>
+                        <div>• 制定学习计划</div>
+                        <div>• 提供学习建议</div>
+                        <div>有什么问题尽管问我吧！</div>
+                        <div class="message-time" id="welcomeTime"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="typing-indicator" id="typingIndicator">
+                <span>AI导师正在思考</span>
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="输入你的问题..." maxlength="500">
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                        ➤
+                    </button>
+                </div>
+                <div class="quick-actions">
+                    <div class="quick-action" onclick="sendQuickMessage('我想做数学题')">📐 数学练习</div>
+                    <div class="quick-action" onclick="sendQuickMessage('帮我制定学习计划')">📅 学习计划</div>
+                    <div class="quick-action" onclick="sendQuickMessage('我有不懂的问题')">❓ 问题解答</div>
+                    <div class="quick-action" onclick="sendQuickMessage('推荐一些学习资料')">📚 学习资料</div>
+                    <div class="quick-action" onclick="generateGeometryProblem()">🔺 几何题目</div>
+                    <div class="quick-action" onclick="getGeometryHelp()">📖 几何帮助</div>
+                    <div class="quick-action" onclick="generateCompetitionProblem()">🏆 竞赛题目</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-card">
+                <h3>📚 推荐学习内容</h3>
+                <ul class="recommended-content" id="recommendedContent">
+                    <!-- 动态生成推荐内容 -->
+                </ul>
+            </div>
+
+            <div class="sidebar-card">
+                <h3>🎯 学习建议</h3>
+                <div id="learningSuggestions">
+                    <p style="color: #718096; font-size: 0.9em;">开始对话，AI导师会根据你的需求推荐学习内容</p>
+                </div>
+            </div>
+
+            <div class="sidebar-card">
+                <h3>⚙️ AI设置</h3>
+                <div style="margin-bottom: 10px;">
+                    <label style="display: block; margin-bottom: 5px; font-size: 0.9em; font-weight: bold;">选择模型:</label>
+                    <select id="modelSelect" onchange="switchModel()" style="width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9em;">
+                        <option value="qwen2.5:7b">Qwen2.5-7B (通用教育)</option>
+                        <option value="deepseek-coder:6.7b">DeepSeek-Coder-6.7B (编程数学)</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9em;">
+                        <input type="checkbox" id="useLLM" checked onchange="toggleLLMMode()">
+                        <span>使用本地LLM</span>
+                    </label>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9em;">
+                        <input type="checkbox" id="fallbackRules" checked onchange="toggleFallbackMode()">
+                        <span>规则回复兜底</span>
+                    </label>
+                </div>
+                <button onclick="testLLMConnection()" style="width: 100%; padding: 8px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9em;">
+                    测试LLM连接
+                </button>
+                <div id="llmStatus" style="margin-top: 10px; font-size: 0.8em; color: #718096;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let userData = {};
+        let conversationHistory = [];
+
+        // 页面加载时初始化
+        window.addEventListener('load', function() {
+            // 检查是否已登录
+            if (localStorage.getItem('isLoggedIn') !== 'true') {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // 加载用户数据
+            userData = JSON.parse(localStorage.getItem('userData') || '{}');
+            
+            // 设置欢迎消息时间
+            document.getElementById('welcomeTime').textContent = getCurrentTime();
+            
+            // 初始化推荐内容
+            updateRecommendedContent();
+            
+            // 加载AI配置
+            loadAIConfig();
+            
+            // 绑定回车键发送消息
+            document.getElementById('chatInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+        });
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // 添加用户消息
+            addMessage(message, 'user');
+            
+            // 清空输入框
+            input.value = '';
+            
+            // 显示打字指示器
+            showTypingIndicator();
+            
+            // 调用后端API
+            fetch('http://localhost:5001/api/ai-tutor/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: message,
+                    user_context: userData,
+                    conversation_id: 'conv_' + Date.now()
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideTypingIndicator();
+                if (data.success) {
+                    addMessage(data.response, 'ai', data.suggestions);
+                    updateRecommendedContent(data.recommendations);
+                    
+                    // 显示回复来源
+                    if (data.source) {
+                        const lastMessage = document.querySelector('.message.ai:last-child .message-content');
+                        if (lastMessage) {
+                            const sourceText = data.source === 'llm' ? ' (来自本地LLM)' : ' (来自规则)';
+                            lastMessage.innerHTML += `<div style="font-size: 0.8em; color: #a0aec0; margin-top: 5px;">${sourceText}</div>`;
+                        }
+                    }
+                } else {
+                    addMessage('抱歉，AI服务暂时不可用，请稍后再试。', 'ai');
+                }
+            })
+            .catch(error => {
+                hideTypingIndicator();
+                console.error('发送消息失败:', error);
+                addMessage('网络连接失败，请检查网络后重试。', 'ai');
+            });
+        }
+
+        function sendQuickMessage(message) {
+            document.getElementById('chatInput').value = message;
+            sendMessage();
+        }
+
+        function addMessage(text, sender, suggestions = null) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const avatar = sender === 'user' ? userData.name ? userData.name[0] : '用' : '🤖';
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">
+                    <div>${text}</div>
+                    <div class="message-time">${getCurrentTime()}</div>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            
+            // 如果有学习建议，添加到侧边栏
+            if (suggestions) {
+                updateLearningSuggestions(suggestions);
+            }
+            
+            // 滚动到底部
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'flex';
+            document.getElementById('sendBtn').disabled = true;
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'none';
+            document.getElementById('sendBtn').disabled = false;
+        }
+
+        function generateAIResponse(userMessage) {
+            const message = userMessage.toLowerCase();
+            const userLevel = userData.level || 'L1';
+            const userGrade = userData.grade || '小学三年级';
+            const userSubjects = userData.subjects || ['数学', '语文'];
+            
+            // 保存对话历史
+            conversationHistory.push({ role: 'user', content: userMessage });
+            
+            // 智能回复逻辑
+            if (message.includes('数学') || message.includes('计算') || message.includes('算') || message.includes('题')) {
+                return generateMathResponse(userMessage, userLevel, userGrade);
+            } else if (message.includes('计划') || message.includes('安排') || message.includes('学习')) {
+                return generateStudyPlanResponse(userMessage, userLevel, userGrade);
+            } else if (message.includes('问题') || message.includes('不懂') || message.includes('解答')) {
+                return generateQuestionResponse(userMessage, userLevel, userGrade);
+            } else if (message.includes('资料') || message.includes('推荐') || message.includes('内容')) {
+                return generateRecommendationResponse(userMessage, userLevel, userGrade);
+            } else if (message.includes('进度') || message.includes('成绩') || message.includes('表现')) {
+                return generateProgressResponse(userMessage, userLevel, userGrade);
+            } else {
+                return generateGeneralResponse(userMessage, userLevel, userGrade);
+            }
+        }
+
+        function generateMathResponse(message, level, grade) {
+            const mathTopics = {
+                'L1': ['基础运算', '简单几何', '应用题'],
+                'L2': ['分数小数', '面积体积', '比例百分数'],
+                'L3': ['代数基础', '平面几何', '函数入门'],
+                'L4': ['函数应用', '立体几何', '统计概率'],
+                'L5': ['微积分', '解析几何', '竞赛数学']
+            };
+            
+            const topics = mathTopics[level] || mathTopics['L1'];
+            
+            return {
+                text: `好的！我来帮你解决数学问题 📐\n\n根据你当前的${grade}水平，我推荐这些数学内容：\n${topics.map(topic => `• ${topic}`).join('\n')}\n\n你想练习哪个方面呢？我可以为你推荐具体的题目和讲解。`,
+                suggestions: [
+                    { type: 'exercise', title: '开始数学练习', action: 'startMathPractice' },
+                    { type: 'video', title: '观看数学视频', action: 'watchMathVideo' },
+                    { type: 'test', title: '数学水平测试', action: 'takeMathTest' }
+                ],
+                recommendations: [
+                    { type: 'question', title: '基础运算练习', subject: '数学', difficulty: level, description: '适合当前水平的运算题目' },
+                    { type: 'video', title: '数学概念讲解', subject: '数学', difficulty: level, description: '生动有趣的数学视频' },
+                    { type: 'test', title: '数学能力测试', subject: '数学', difficulty: level, description: '评估数学掌握程度' }
+                ]
+            };
+        }
+
+        function generateStudyPlanResponse(message, level, grade) {
+            const weeklyGoals = {
+                'L1': 15,
+                'L2': 20,
+                'L3': 25,
+                'L4': 30,
+                'L5': 40
+            };
+            
+            const goal = weeklyGoals[level] || 20;
+            
+            return {
+                text: `让我为你制定一个个性化的学习计划 📅\n\n基于你的${grade}水平，我建议：\n• 每周完成${goal}道题目\n• 每天学习1-2小时\n• 重点学科：${userData.subjects ? userData.subjects.join('、') : '数学、语文'}\n• 定期复习薄弱知识点\n\n你希望我为你生成详细的学习计划吗？`,
+                suggestions: [
+                    { type: 'plan', title: '生成学习计划', action: 'generateStudyPlan' },
+                    { type: 'schedule', title: '制定时间表', action: 'createSchedule' },
+                    { type: 'goal', title: '设定学习目标', action: 'setGoals' }
+                ],
+                recommendations: [
+                    { type: 'plan', title: '个性化学习计划', subject: '综合', difficulty: level, description: '根据你的水平定制的学习计划' },
+                    { type: 'schedule', title: '每日学习时间表', subject: '综合', difficulty: level, description: '合理分配学习时间' },
+                    { type: 'goal', title: '学习目标设定', subject: '综合', difficulty: level, description: '明确的学习目标和里程碑' }
+                ]
+            };
+        }
+
+        function generateQuestionResponse(message, level, grade) {
+            return {
+                text: `我很乐意帮你解答问题！❓\n\n请详细描述你的问题，比如：\n• 具体是哪个学科的问题？\n• 遇到了什么困难？\n• 需要什么类型的帮助？\n\n我会根据你的${grade}水平，用最适合的方式为你解答。`,
+                suggestions: [
+                    { type: 'help', title: '获取解题帮助', action: 'getHelp' },
+                    { type: 'explain', title: '概念解释', action: 'explainConcept' },
+                    { type: 'example', title: '例题演示', action: 'showExample' }
+                ],
+                recommendations: [
+                    { type: 'help', title: '在线答疑', subject: '综合', difficulty: level, description: 'AI导师实时答疑解惑' },
+                    { type: 'video', title: '知识点讲解', subject: '综合', difficulty: level, description: '详细的概念解释视频' },
+                    { type: 'example', title: '例题解析', subject: '综合', difficulty: level, description: '典型例题的详细解析' }
+                ]
+            };
+        }
+
+        function generateRecommendationResponse(message, level, grade) {
+            const subjects = userData.subjects || ['数学', '语文', '科学'];
+            
+            return {
+                text: `我来为你推荐一些优质的学习资料 📚\n\n根据你的${grade}水平和兴趣学科，我为你精选了：\n${subjects.map(subject => `• ${subject}相关资源`).join('\n')}\n\n这些资料都是经过筛选的，适合你的学习水平。`,
+                suggestions: [
+                    { type: 'resource', title: '查看学习资源', action: 'viewResources' },
+                    { type: 'book', title: '推荐书籍', action: 'recommendBooks' },
+                    { type: 'video', title: '视频教程', action: 'recommendVideos' }
+                ],
+                recommendations: [
+                    { type: 'book', title: '年级同步教材', subject: '综合', difficulty: level, description: '与学校课程同步的学习资料' },
+                    { type: 'video', title: '名师视频课程', subject: '综合', difficulty: level, description: '专业老师的视频讲解' },
+                    { type: 'app', title: '学习APP推荐', subject: '综合', difficulty: level, description: '实用的学习应用程序' }
+                ]
+            };
+        }
+
+        function generateProgressResponse(message, level, grade) {
+            return {
+                text: `让我来分析一下你的学习进度 📊\n\n根据你的学习记录：\n• 已完成题目：156道\n• 平均正确率：85%\n• 连续学习：7天\n• 当前水平：${level}\n\n你的表现很不错！继续保持这个学习节奏。`,
+                suggestions: [
+                    { type: 'report', title: '详细学习报告', action: 'viewReport' },
+                    { type: 'analysis', title: '学习分析', action: 'analyzeProgress' },
+                    { type: 'improvement', title: '改进建议', action: 'getImprovementTips' }
+                ],
+                recommendations: [
+                    { type: 'report', title: '学习进度报告', subject: '综合', difficulty: level, description: '详细的学习数据分析' },
+                    { type: 'analysis', title: '知识点掌握分析', subject: '综合', difficulty: level, description: '各知识点掌握程度分析' },
+                    { type: 'tip', title: '学习效率提升', subject: '综合', difficulty: level, description: '提高学习效率的方法和建议' }
+                ]
+            };
+        }
+
+        function generateGeneralResponse(message, level, grade) {
+            return {
+                text: `我理解你的问题 😊\n\n作为你的AI导师，我可以帮助你：\n• 解答学习问题\n• 推荐学习内容\n• 制定学习计划\n• 分析学习进度\n• 提供学习建议\n\n请告诉我你具体需要什么帮助，我会为你提供最合适的建议！`,
+                suggestions: [
+                    { type: 'chat', title: '继续对话', action: 'continueChat' },
+                    { type: 'help', title: '获取帮助', action: 'getHelp' },
+                    { type: 'explore', title: '探索功能', action: 'exploreFeatures' }
+                ],
+                recommendations: [
+                    { type: 'guide', title: '使用指南', subject: '综合', difficulty: level, description: '了解AI导师的各项功能' },
+                    { type: 'tutorial', title: '功能教程', subject: '综合', difficulty: level, description: '学习如何使用AI导师' },
+                    { type: 'faq', title: '常见问题', subject: '综合', difficulty: level, description: '解答常见的使用问题' }
+                ]
+            };
+        }
+
+        function updateRecommendedContent(recommendations = null) {
+            const container = document.getElementById('recommendedContent');
+            
+            if (!recommendations) {
+                // 默认推荐内容
+                recommendations = [
+                    { type: 'question', title: '数学基础练习', subject: '数学', difficulty: userData.level || 'L1', description: '适合当前水平的数学题目' },
+                    { type: 'video', title: '语文阅读技巧', subject: '语文', difficulty: userData.level || 'L1', description: '提高阅读理解能力' },
+                    { type: 'test', title: '综合能力测试', subject: '综合', difficulty: userData.level || 'L1', description: '评估整体学习水平' }
+                ];
+            }
+            
+            container.innerHTML = recommendations.map(item => `
+                <li class="content-item" onclick="openContent('${item.type}', '${item.title}')">
+                    <div class="content-type">${getTypeIcon(item.type)}</div>
+                    <h4>${item.title}</h4>
+                    <p>${item.description}</p>
+                </li>
+            `).join('');
+        }
+
+        function updateLearningSuggestions(suggestions) {
+            const container = document.getElementById('learningSuggestions');
+            
+            container.innerHTML = suggestions.map(suggestion => `
+                <div class="learning-suggestion">
+                    <h4>${getSuggestionTitle(suggestion.type)}</h4>
+                    <div class="suggestion-actions">
+                        <button class="suggestion-btn" onclick="executeAction('${suggestion.action}')">
+                            ${suggestion.title}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getTypeIcon(type) {
+            const icons = {
+                'question': '📝',
+                'video': '🎥',
+                'test': '📊',
+                'book': '📚',
+                'plan': '📅',
+                'help': '❓',
+                'resource': '📖',
+                'app': '📱',
+                'guide': '📋',
+                'tutorial': '🎓',
+                'faq': '💡',
+                'report': '📈',
+                'analysis': '🔍',
+                'tip': '💡',
+                'schedule': '⏰',
+                'goal': '🎯'
+            };
+            return icons[type] || '📄';
+        }
+
+        function getSuggestionTitle(type) {
+            const titles = {
+                'exercise': '练习建议',
+                'video': '视频学习',
+                'test': '能力测试',
+                'plan': '学习计划',
+                'schedule': '时间安排',
+                'goal': '目标设定',
+                'help': '答疑帮助',
+                'explain': '概念解释',
+                'example': '例题演示',
+                'resource': '学习资源',
+                'book': '书籍推荐',
+                'chat': '继续对话',
+                'explore': '功能探索',
+                'report': '进度报告',
+                'analysis': '学习分析',
+                'improvement': '改进建议'
+            };
+            return titles[type] || '学习建议';
+        }
+
+        function openContent(type, title) {
+            alert(`打开学习内容：${title}\n\n类型：${type}\n\n这将跳转到相应的学习页面。`);
+        }
+
+        function executeAction(action) {
+            switch(action) {
+                case 'startMathPractice':
+                    alert('开始数学练习！\n\n系统将为你推荐适合的数学题目。');
+                    break;
+                case 'watchMathVideo':
+                    alert('观看数学视频！\n\n正在为你加载相关的数学教学视频。');
+                    break;
+                case 'takeMathTest':
+                    alert('数学水平测试！\n\n开始测试你的数学能力。');
+                    break;
+                case 'generateStudyPlan':
+                    alert('生成学习计划！\n\n正在为你制定个性化的学习计划。');
+                    break;
+                case 'createSchedule':
+                    alert('制定时间表！\n\n为你安排合理的学习时间。');
+                    break;
+                case 'setGoals':
+                    alert('设定学习目标！\n\n帮助你明确学习目标。');
+                    break;
+                default:
+                    alert(`执行操作：${action}`);
+            }
+        }
+
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString('zh-CN', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        }
+
+        // AI配置相关函数
+        function loadAIConfig() {
+            fetch('http://localhost:5001/api/ai-tutor/config')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('useLLM').checked = data.use_llm;
+                        document.getElementById('fallbackRules').checked = data.fallback_to_rules;
+                        updateAIModeDisplay(data.use_llm);
+                    }
+                })
+                .catch(error => {
+                    console.log('无法连接到AI服务，使用默认配置');
+                    updateAIModeDisplay(true);
+                });
+        }
+
+        function toggleLLMMode() {
+            const useLLM = document.getElementById('useLLM').checked;
+            updateAIConfig({ use_llm: useLLM });
+            updateAIModeDisplay(useLLM);
+        }
+
+        function toggleFallbackMode() {
+            const fallbackRules = document.getElementById('fallbackRules').checked;
+            updateAIConfig({ fallback_to_rules: fallbackRules });
+        }
+
+        function updateAIConfig(config) {
+            fetch('http://localhost:5001/api/ai-tutor/config', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(config)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    console.log('AI配置更新成功');
+                } else {
+                    console.error('AI配置更新失败:', data.message);
+                }
+            })
+            .catch(error => {
+                console.error('更新AI配置时出错:', error);
+            });
+        }
+
+        function updateAIModeDisplay(useLLM) {
+            const modeElement = document.getElementById('aiMode');
+            if (useLLM) {
+                modeElement.innerHTML = '🤖 智能模式 (本地LLM)';
+                modeElement.style.color = '#48bb78';
+            } else {
+                modeElement.innerHTML = '📝 规则模式';
+                modeElement.style.color = '#ed8936';
+            }
+        }
+
+        function testLLMConnection() {
+            const statusElement = document.getElementById('llmStatus');
+            statusElement.textContent = '测试中...';
+            statusElement.style.color = '#ed8936';
+
+            fetch('http://localhost:5001/api/ai-tutor/test-llm', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    statusElement.textContent = '✅ LLM连接正常';
+                    statusElement.style.color = '#48bb78';
+                } else {
+                    statusElement.textContent = '❌ LLM连接失败: ' + data.message;
+                    statusElement.style.color = '#e53e3e';
+                }
+            })
+            .catch(error => {
+                statusElement.textContent = '❌ 连接测试失败: ' + error.message;
+                statusElement.style.color = '#e53e3e';
+            });
+        }
+
+        function generateGeometryProblem() {
+            const userLevel = userData.level || 'L1';
+            
+            fetch('http://localhost:5001/api/ai-tutor/geometry-problem', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    user_level: userLevel,
+                    topic: null
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const problem = data.problem;
+                    let message = `🔺 ${problem.title}\n\n${problem.question}\n\n`;
+                    
+                    if (problem.diagram) {
+                        message += `图形：\n\`\`\`\n${problem.diagram}\n\`\`\`\n\n`;
+                    }
+                    
+                    message += `难度：${problem.difficulty}\n\n`;
+                    message += `请解答这道题，我会为你提供详细解析！`;
+                    
+                    // 添加AI消息
+                    addMessage(message, 'ai');
+                    
+                    // 存储题目信息供后续解析
+                    setTimeout(() => {
+                        const solutionMessage = `📝 题目解析：\n\n${problem.solution}`;
+                        addMessage(solutionMessage, 'ai');
+                    }, 2000);
+                } else {
+                    addMessage('抱歉，生成几何题目失败，请稍后再试。', 'ai');
+                }
+            })
+            .catch(error => {
+                console.error('生成几何题目失败:', error);
+                addMessage('网络连接失败，请检查网络后重试。', 'ai');
+            });
+        }
+
+        function getGeometryHelp() {
+            fetch('http://localhost:5001/api/ai-tutor/geometry-help', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addMessage(data.help, 'ai');
+                } else {
+                    addMessage('抱歉，获取几何帮助失败，请稍后再试。', 'ai');
+                }
+            })
+            .catch(error => {
+                console.error('获取几何帮助失败:', error);
+                addMessage('网络连接失败，请检查网络后重试。', 'ai');
+            });
+        }
+
+        function switchModel() {
+            const modelSelect = document.getElementById('modelSelect');
+            const selectedModel = modelSelect.value;
+            
+            fetch('http://localhost:5001/api/ai-tutor/models', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: selectedModel
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    addMessage(`🔄 已切换到模型: ${data.current_model}`, 'ai');
+                    updateAIModeDisplay();
+                } else {
+                    addMessage('模型切换失败: ' + data.message, 'ai');
+                }
+            })
+            .catch(error => {
+                console.error('切换模型失败:', error);
+                addMessage('网络连接失败，请检查网络后重试。', 'ai');
+            });
+        }
+
+        function generateCompetitionProblem() {
+            const userGrade = userData.grade || '初二';
+            
+            fetch('http://localhost:5001/api/ai-tutor/competition-problem', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    grade: userGrade,
+                    difficulty: 'hard',
+                    competition: 'huaruogeng'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const problem = data.problem;
+                    let message = `🏆 ${problem.title}\n\n`;
+                    message += `难度：${problem.difficulty}\n`;
+                    message += `年级：${problem.grade}\n\n`;
+                    message += `题目：\n${problem.problem}\n\n`;
+                    
+                    if (problem.diagram) {
+                        message += `图形：\n\`\`\`\n${problem.diagram}\n\`\`\`\n\n`;
+                    }
+                    
+                    message += `请尝试解答这道竞赛题！`;
+                    
+                    // 添加AI消息
+                    addMessage(message, 'ai');
+                    
+                    // 存储题目信息供后续解析
+                    setTimeout(() => {
+                        const solutionMessage = `📝 题目解析：\n\n${problem.solution}\n\n`;
+                        solutionMessage += `🔑 关键知识点：${problem.key_points.join('、')}`;
+                        addMessage(solutionMessage, 'ai');
+                    }, 3000);
+                } else {
+                    addMessage('抱歉，生成竞赛题目失败，请稍后再试。', 'ai');
+                }
+            })
+            .catch(error => {
+                console.error('生成竞赛题目失败:', error);
+                addMessage('网络连接失败，请检查网络后重试。', 'ai');
+            });
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI自习室 - 智能学习助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            text-align: center;
+            color: #4a5568;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            text-align: center;
+            color: #718096;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h3 {
+            color: #4a5568;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .feature-list {
+            list-style: none;
+        }
+
+        .feature-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            color: #718096;
+        }
+
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+
+        .feature-list li:before {
+            content: "✓";
+            color: #48bb78;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            text-align: center;
+            display: block;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+
+        .progress-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .progress-bar {
+            background: #e2e8f0;
+            border-radius: 10px;
+            height: 20px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #48bb78, #38a169);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 10px;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #718096;
+            font-size: 0.9em;
+        }
+
+        .grade-selector {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .grade-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .grade-option {
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .grade-option:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .grade-option.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .grade-option h4 {
+            margin: 0 0 5px 0;
+            color: #4a5568;
+        }
+
+        .grade-option p {
+            margin: 0;
+            color: #718096;
+            font-size: 0.9em;
+        }
+
+        .subjects-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .subject-tag {
+            padding: 5px 15px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 20px;
+            color: #667eea;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 AI自习室</h1>
+            <p>智能学习助手 - 让学习更高效，让进步更明显</p>
+        </div>
+
+        <div class="grade-selector">
+            <h3>📚 选择您的年级</h3>
+            <p>系统将根据您的年级为您推荐合适的学习内容和难度</p>
+            <div class="grade-options">
+                <div class="grade-option" onclick="selectGrade('L1', '小学低年级')">
+                    <h4>小学低年级</h4>
+                    <p>8-9岁 | 三年级-四年级</p>
+                    <div class="subjects-list">
+                        <span class="subject-tag">数学</span>
+                        <span class="subject-tag">语文</span>
+                        <span class="subject-tag">科学</span>
+                    </div>
+                </div>
+                <div class="grade-option" onclick="selectGrade('L2', '小学高年级')">
+                    <h4>小学高年级</h4>
+                    <p>10-11岁 | 五年级-六年级</p>
+                    <div class="subjects-list">
+                        <span class="subject-tag">数学</span>
+                        <span class="subject-tag">语文</span>
+                        <span class="subject-tag">英语</span>
+                        <span class="subject-tag">科学</span>
+                    </div>
+                </div>
+                <div class="grade-option" onclick="selectGrade('L3', '初中低年级')">
+                    <h4>初中低年级</h4>
+                    <p>12-13岁 | 初中一年级</p>
+                    <div class="subjects-list">
+                        <span class="subject-tag">数学</span>
+                        <span class="subject-tag">物理</span>
+                        <span class="subject-tag">化学</span>
+                        <span class="subject-tag">生物</span>
+                        <span class="subject-tag">语文</span>
+                        <span class="subject-tag">英语</span>
+                    </div>
+                </div>
+                <div class="grade-option" onclick="selectGrade('L4', '初中高年级')">
+                    <h4>初中高年级</h4>
+                    <p>14-15岁 | 初中二三年级</p>
+                    <div class="subjects-list">
+                        <span class="subject-tag">数学</span>
+                        <span class="subject-tag">物理</span>
+                        <span class="subject-tag">化学</span>
+                        <span class="subject-tag">生物</span>
+                        <span class="subject-tag">语文</span>
+                        <span class="subject-tag">英语</span>
+                    </div>
+                </div>
+                <div class="grade-option" onclick="selectGrade('L5', '高中阶段')">
+                    <h4>高中阶段</h4>
+                    <p>16-18岁 | 高中一二三年级</p>
+                    <div class="subjects-list">
+                        <span class="subject-tag">数学</span>
+                        <span class="subject-tag">物理</span>
+                        <span class="subject-tag">化学</span>
+                        <span class="subject-tag">生物</span>
+                        <span class="subject-tag">语文</span>
+                        <span class="subject-tag">英语</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h3>🚀 核心功能</h3>
+                <ul class="feature-list">
+                    <li>智能水平测试与评估</li>
+                    <li>个性化学习路径推荐</li>
+                    <li>自适应题库系统</li>
+                    <li>AI导师实时辅导</li>
+                    <li>记忆训练与认知提升</li>
+                    <li>学习进度智能跟踪</li>
+                    <li>全国竞赛级培训</li>
+                    <li>多维度能力分析</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>🎯 学习目标</h3>
+                <ul class="feature-list">
+                    <li>精准评估当前学习水平</li>
+                    <li>制定个性化学习计划</li>
+                    <li>提供针对性练习题目</li>
+                    <li>优化学习方法和技巧</li>
+                    <li>提升记忆力和理解力</li>
+                    <li>达到全国竞赛水平</li>
+                    <li>建立科学学习习惯</li>
+                    <li>实现持续进步提升</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <a href="login.html" class="btn">🔐 登录账户</a>
+            <a href="register.html" class="btn btn-secondary">📝 注册新账户</a>
+            <a href="dashboard.html" class="btn btn-warning">👀 预览界面</a>
+            <a href="#" class="btn" onclick="showDemo()">🎮 演示模式</a>
+        </div>
+
+        <div class="progress-section">
+            <h3>📈 学习进度概览</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p style="text-align: center; margin-top: 10px; color: #718096;">
+                当前进度: <span id="progressText">0%</span> - 继续加油！
+            </p>
+            
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalQuestions">0</div>
+                    <div class="stat-label">已完成题目</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="correctRate">0%</div>
+                    <div class="stat-label">正确率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="studyTime">0h</div>
+                    <div class="stat-label">学习时长</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="level">L1</div>
+                    <div class="stat-label">当前等级</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟数据更新
+        function updateProgress() {
+            const progress = Math.floor(Math.random() * 100);
+            const questions = Math.floor(Math.random() * 500) + 100;
+            const correctRate = Math.floor(Math.random() * 30) + 70;
+            const studyTime = Math.floor(Math.random() * 50) + 20;
+            const level = Math.floor(Math.random() * 10) + 1;
+
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('progressText').textContent = progress + '%';
+            document.getElementById('totalQuestions').textContent = questions;
+            document.getElementById('correctRate').textContent = correctRate + '%';
+            document.getElementById('studyTime').textContent = studyTime + 'h';
+            document.getElementById('level').textContent = 'L' + level;
+        }
+
+        // 年级选择功能
+        let selectedGrade = null;
+        
+        function selectGrade(level, name) {
+            // 移除之前的选中状态
+            document.querySelectorAll('.grade-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            // 添加选中状态
+            event.currentTarget.classList.add('selected');
+            selectedGrade = { level: level, name: name };
+            
+            // 更新界面显示
+            updateGradeInfo(level, name);
+        }
+        
+        function updateGradeInfo(level, name) {
+            // 更新进度显示
+            const progressElement = document.getElementById('level');
+            progressElement.textContent = level;
+            
+            // 更新周目标
+            const weeklyGoals = {
+                'L1': 15,
+                'L2': 20,
+                'L3': 25,
+                'L4': 30,
+                'L5': 40
+            };
+            
+            // 显示年级信息
+            const gradeInfo = document.createElement('div');
+            gradeInfo.innerHTML = `
+                <div style="background: rgba(72, 187, 120, 0.1); padding: 15px; border-radius: 10px; margin-top: 10px;">
+                    <h4 style="color: #48bb78; margin: 0 0 10px 0;">✅ 已选择：${name}</h4>
+                    <p style="margin: 0; color: #718096;">周目标：${weeklyGoals[level]}题 | 适合年龄：${getAgeRange(level)}</p>
+                </div>
+            `;
+            
+            // 移除之前的年级信息
+            const existingInfo = document.querySelector('.grade-info');
+            if (existingInfo) {
+                existingInfo.remove();
+            }
+            
+            gradeInfo.className = 'grade-info';
+            document.querySelector('.grade-selector').appendChild(gradeInfo);
+        }
+        
+        function getAgeRange(level) {
+            const ageRanges = {
+                'L1': '8-9岁',
+                'L2': '10-11岁',
+                'L3': '12-13岁',
+                'L4': '14-15岁',
+                'L5': '16-18岁'
+            };
+            return ageRanges[level];
+        }
+
+        // 功能按钮事件
+        function showDemo() {
+            alert('🎮 演示模式\n\n您可以体验以下功能：\n• 选择不同年级查看学习内容\n• 预览个人学习界面\n• 体验智能水平测试\n• 查看学习进度统计\n\n点击"预览界面"按钮进入演示模式！');
+        }
+
+        // 页面加载时更新进度
+        window.onload = function() {
+            updateProgress();
+            
+            // 每5秒更新一次进度（模拟实时数据）
+            setInterval(updateProgress, 5000);
+        };
+    </script>
+</body>
+</html>
