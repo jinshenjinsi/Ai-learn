@@ -629,17 +629,44 @@
                 password: formData.get('password')
             };
 
-            // 模拟注册成功
-            alert('注册成功！正在跳转到学习界面...');
+            // 显示加载状态
+            const submitBtn = document.querySelector('button[type="submit"]');
+            submitBtn.textContent = '注册中...';
+            submitBtn.disabled = true;
             
-            // 保存用户数据到本地存储
-            localStorage.setItem('userData', JSON.stringify(userData));
-            localStorage.setItem('isLoggedIn', 'true');
-            
-            // 跳转到主界面
-            setTimeout(() => {
-                window.location.href = 'dashboard.html';
-            }, 1000);
+            // 发送注册请求到后端
+            fetch('http://localhost:5002/api/auth/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: userData.username,
+                    email: userData.email,
+                    password: userData.password,
+                    grade: userData.grade,
+                    age: userData.age,
+                    school_name: userData.school,
+                    school_type: '公立' // 默认值
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('注册成功！请登录');
+                    window.location.href = 'login.html';
+                } else {
+                    alert(data.message || '注册失败');
+                }
+            })
+            .catch(error => {
+                console.error('注册错误:', error);
+                alert('注册失败，请检查网络连接');
+            })
+            .finally(() => {
+                submitBtn.textContent = '完成注册';
+                submitBtn.disabled = false;
+            });
         });
 
         // 页面加载时检查是否已登录

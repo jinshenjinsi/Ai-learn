@@ -532,12 +532,12 @@
 
         function initializeDashboard() {
             // 更新用户信息
-            document.getElementById('userAvatar').textContent = userData.name ? userData.name[0] : '用';
-            document.getElementById('userName').textContent = userData.name || '用户';
-            document.getElementById('welcomeMessage').textContent = `欢迎回来，${userData.name || '用户'}！`;
+            document.getElementById('userAvatar').textContent = userData.username ? userData.username[0] : '用';
+            document.getElementById('userName').textContent = userData.username || '用户';
+            document.getElementById('welcomeMessage').textContent = `欢迎回来，${userData.username || '用户'}！`;
             
             // 更新用户信息
-            const level = userData.level || 'L1';
+            const level = userData.grade_level || 'L2';
             const grade = userData.grade || '未知年级';
             const studyDays = Math.floor((Date.now() - new Date(localStorage.getItem('loginTime') || Date.now())) / (1000 * 60 * 60 * 24)) + 1;
             
@@ -547,12 +547,15 @@
             // 生成学科网格
             generateSubjectsGrid();
             
+            // 加载用户学习数据
+            loadUserProgress();
+            
             // 更新统计数据
             updateStats();
         }
 
         function generateSubjectsGrid() {
-            const subjects = userData.subjects || ['数学', '语文', '科学'];
+            const subjects = userData.subjects || ['数学', '物理', '化学', '生物', '语文', '英语'];
             const subjectsGrid = document.getElementById('subjectsGrid');
             
             const subjectIcons = {
@@ -566,12 +569,91 @@
             };
 
             subjectsGrid.innerHTML = subjects.map(subject => `
-                <div class="subject-card" onclick="startSubjectLearning('${subject}')">
+                <div class="subject-card" data-subject="${subject}" onclick="startSubjectLearning('${subject}')">
                     <div class="subject-icon">${subjectIcons[subject] || '📖'}</div>
                     <div class="subject-name">${subject}</div>
-                    <div class="subject-progress">进度: ${Math.floor(Math.random() * 100)}%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 0%" id="progress-${subject}"></div>
+                    </div>
+                    <div class="subject-progress" id="progress-text-${subject}">进度: 0%</div>
                 </div>
             `).join('');
+        }
+
+        function loadUserProgress() {
+            if (userData.user_id) {
+                // 从后端获取用户学习进度
+                fetch(`http://localhost:5002/api/user/progress/${userData.user_id}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            updateProgressData(data.progress);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('加载用户数据失败:', error);
+                        // 使用模拟数据
+                        updateProgressData(getMockProgress());
+                    });
+            } else {
+                // 使用模拟数据
+                updateProgressData(getMockProgress());
+            }
+        }
+
+        function updateProgressData(progress) {
+            // 更新各科目进度
+            const subjects = ['数学', '物理', '化学', '生物', '语文', '英语'];
+            subjects.forEach(subject => {
+                const subjectData = progress[subject];
+                if (subjectData) {
+                    const progressElement = document.getElementById(`progress-${subject}`);
+                    const progressTextElement = document.getElementById(`progress-text-${subject}`);
+                    if (progressElement && progressTextElement) {
+                        const progressPercent = Math.round(subjectData.overall_progress || 0);
+                        progressElement.style.width = progressPercent + '%';
+                        progressTextElement.textContent = `进度: ${progressPercent}%`;
+                    }
+                }
+            });
+        }
+
+        function getMockProgress() {
+            return {
+                '数学': {
+                    overall_progress: 78,
+                    topics: [
+                        { topic: '几何证明', progress: 85 },
+                        { topic: '函数图像', progress: 72 },
+                        { topic: '代数方程', progress: 68 }
+                    ],
+                    total_time: 1200,
+                    questions_answered: 45,
+                    correct_answers: 36
+                },
+                '物理': {
+                    overall_progress: 65,
+                    topics: [
+                        { topic: '力学基础', progress: 80 },
+                        { topic: '电学原理', progress: 55 },
+                        { topic: '光学现象', progress: 40 }
+                    ],
+                    total_time: 900,
+                    questions_answered: 32,
+                    correct_answers: 21
+                },
+                '化学': {
+                    overall_progress: 52,
+                    topics: [
+                        { topic: '化学方程式', progress: 70 },
+                        { topic: '元素周期表', progress: 60 },
+                        { topic: '化学反应', progress: 45 }
+                    ],
+                    total_time: 600,
+                    questions_answered: 28,
+                    correct_answers: 15
+                }
+            };
         }
 
         function updateStats() {
@@ -619,7 +701,107 @@
         }
 
         function startSubjectLearning(subject) {
-            alert(`📚 开始学习 ${subject}！\n\n根据您的水平，系统推荐：\n• ${subject}基础练习\n• 知识点梳理\n• 错题回顾\n• 进阶挑战\n\n让我们开始学习吧！`);
+            // 创建学科学习页面
+            const subjectPage = `
+                <div class="subject-learning-page" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center;">
+                    <div style="background: white; border-radius: 15px; padding: 30px; max-width: 800px; max-height: 80vh; overflow-y: auto; position: relative;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h2>📚 ${subject} 学习中心</h2>
+                            <button onclick="closeSubjectPage()" style="background: none; border: none; font-size: 24px; cursor: pointer;">×</button>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                            <div>
+                                <h3>学习主题</h3>
+                                ${getSubjectTopics(subject).map(topic => `
+                                    <div style="display: flex; align-items: center; padding: 15px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; cursor: pointer;" onclick="startTopic('${subject}', '${topic.name}')">
+                                        <div style="font-size: 24px; margin-right: 15px;">${topic.icon}</div>
+                                        <div style="flex: 1;">
+                                            <h4 style="margin: 0 0 5px 0;">${topic.name}</h4>
+                                            <p style="margin: 0 0 10px 0; color: #666;">${topic.description}</p>
+                                            <div style="display: flex; align-items: center; gap: 10px;">
+                                                <div style="flex: 1; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
+                                                    <div style="height: 100%; background: #667eea; width: ${topic.progress}%; transition: width 0.3s;"></div>
+                                                </div>
+                                                <span style="font-size: 14px; color: #666;">${topic.progress}%</span>
+                                            </div>
+                                        </div>
+                                        <button style="background: #667eea; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">开始</button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div>
+                                <h3>学习统计</h3>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                                    <div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 10px;">
+                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${getSubjectStats(subject).totalTime}</div>
+                                        <div style="font-size: 12px; color: #666;">学习时长(分钟)</div>
+                                    </div>
+                                    <div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 10px;">
+                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${getSubjectStats(subject).questionsAnswered}</div>
+                                        <div style="font-size: 12px; color: #666;">完成题目</div>
+                                    </div>
+                                    <div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 10px;">
+                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${getSubjectStats(subject).correctRate}%</div>
+                                        <div style="font-size: 12px; color: #666;">正确率</div>
+                                    </div>
+                                    <div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 10px;">
+                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${getSubjectStats(subject).streak}</div>
+                                        <div style="font-size: 12px; color: #666;">连续天数</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // 添加到页面
+            document.body.insertAdjacentHTML('beforeend', subjectPage);
+        }
+
+        function getSubjectTopics(subject) {
+            const topics = {
+                '数学': [
+                    { name: '几何证明', description: '三角形、四边形等几何图形的证明', icon: '🔺', progress: 85 },
+                    { name: '函数图像', description: '一次函数、二次函数图像与性质', icon: '📈', progress: 72 },
+                    { name: '代数方程', description: '一元二次方程、方程组解法', icon: '🧮', progress: 68 },
+                    { name: '三角函数', description: '正弦、余弦、正切函数', icon: '📐', progress: 45 }
+                ],
+                '物理': [
+                    { name: '力学基础', description: '牛顿定律、运动学基础', icon: '⚡', progress: 80 },
+                    { name: '电学原理', description: '电路分析、电磁感应', icon: '🔌', progress: 55 },
+                    { name: '光学现象', description: '光的反射、折射、干涉', icon: '💡', progress: 40 },
+                    { name: '热学基础', description: '温度、热量、热力学定律', icon: '🌡️', progress: 35 }
+                ],
+                '化学': [
+                    { name: '化学方程式', description: '化学反应方程式的配平', icon: '⚗️', progress: 70 },
+                    { name: '元素周期表', description: '元素性质、周期律', icon: '🧪', progress: 60 },
+                    { name: '化学反应', description: '氧化还原、酸碱反应', icon: '💥', progress: 45 },
+                    { name: '有机化学', description: '烷烃、烯烃、芳香烃', icon: '🔬', progress: 25 }
+                ]
+            };
+            return topics[subject] || [];
+        }
+
+        function getSubjectStats(subject) {
+            const stats = {
+                '数学': { totalTime: 1200, questionsAnswered: 45, correctRate: 80, streak: 7 },
+                '物理': { totalTime: 900, questionsAnswered: 32, correctRate: 65, streak: 5 },
+                '化学': { totalTime: 600, questionsAnswered: 28, correctRate: 54, streak: 3 }
+            };
+            return stats[subject] || { totalTime: 0, questionsAnswered: 0, correctRate: 0, streak: 0 };
+        }
+
+        function startTopic(subject, topic) {
+            alert(`🎯 开始学习 ${subject} - ${topic}！\n\n系统将为您提供：\n• 知识点讲解\n• 练习题\n• 解题技巧\n• 进度跟踪`);
+        }
+
+        function closeSubjectPage() {
+            // 移除弹窗
+            const subjectPage = document.querySelector('.subject-learning-page');
+            if (subjectPage) {
+                subjectPage.remove();
+            }
         }
 
         function logout() {

@@ -373,6 +373,63 @@
             }, 1000);
         }
 
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('errorMessage');
+            
+            if (!username || !password) {
+                errorDiv.textContent = '请输入用户名和密码';
+                errorDiv.className = 'error-message';
+                return;
+            }
+            
+            // 显示加载状态
+            const loginBtn = document.getElementById('loginBtn');
+            loginBtn.textContent = '登录中...';
+            loginBtn.disabled = true;
+            
+            // 发送登录请求到后端
+            fetch('http://localhost:5002/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: username,
+                    password: password
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 保存用户信息到本地存储
+                    localStorage.setItem('userData', JSON.stringify(data.user));
+                    localStorage.setItem('isLoggedIn', 'true');
+                    localStorage.setItem('loginTime', new Date().toISOString());
+                    
+                    errorDiv.textContent = '登录成功！正在跳转...';
+                    errorDiv.className = 'success-message';
+                    
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 1000);
+                } else {
+                    errorDiv.textContent = data.message || '登录失败';
+                    errorDiv.className = 'error-message';
+                }
+            })
+            .catch(error => {
+                console.error('登录错误:', error);
+                errorDiv.textContent = '登录失败，请检查网络连接';
+                errorDiv.className = 'error-message';
+            })
+            .finally(() => {
+                loginBtn.textContent = '登录';
+                loginBtn.disabled = false;
+            });
+        }
+
         // 表单提交
         document.getElementById('loginForm').addEventListener('submit', function(e) {
             e.preventDefault();
