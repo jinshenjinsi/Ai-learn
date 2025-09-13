@@ -1013,7 +1013,8 @@
         function startTopic(subject, topic) {
             const userLevel = userData.grade_level || 'L4';
             const url = `topic-learning.html?level=${userLevel}&subject=${subject}&topic=${topic}`;
-            window.open(url, '_blank');
+            // 在当前窗口打开，而不是新开窗口
+            window.location.href = url;
         }
 
         function closeSubjectPage() {

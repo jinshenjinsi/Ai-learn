@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>导航测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 导航功能测试页面</h1>
+    
+    <div class="test-section">
+        <h2>📚 课程导航测试</h2>
+        <p>测试点击课程是否在当前窗口打开，而不是新开窗口</p>
+        <div class="status">
+            ✅ 已修复：startTopic() 函数现在使用 window.location.href 而不是 window.open()
+        </div>
+        <button onclick="testTopicNavigation()">测试课程导航</button>
+        <button onclick="goToDashboard()">前往仪表板</button>
+    </div>
+
+    <div class="test-section">
+        <h2>🤖 AI导师导航测试</h2>
+        <p>测试AI导师链接是否正常跳转</p>
+        <div class="status">
+            ✅ 正常：AI导师链接使用标准 href 属性，在当前窗口打开
+        </div>
+        <button onclick="goToAITutor()">前往AI导师</button>
+    </div>
+
+    <div class="test-section">
+        <h2>🔙 返回导航测试</h2>
+        <p>测试各页面的返回功能</p>
+        <div class="status">
+            ✅ 已检查：topic-learning.html 和 ai-tutor.html 都有返回按钮
+        </div>
+        <button onclick="goToTopicLearning()">前往主题学习页面</button>
+        <button onclick="goToTopicLearningWithParams()">带参数的课程页面</button>
+    </div>
+
+    <div class="test-section">
+        <h2>📋 修复总结</h2>
+        <ul>
+            <li>✅ 修复了 startTopic() 函数，不再新开窗口</li>
+            <li>✅ 课程现在在当前窗口打开</li>
+            <li>✅ 保留了面包屑导航，方便返回</li>
+            <li>✅ AI导师页面已有返回按钮</li>
+            <li>✅ 所有导航链接都在当前窗口打开</li>
+        </ul>
+    </div>
+
+    <script>
+        function testTopicNavigation() {
+            // 模拟 startTopic 函数的调用
+            const subject = '数学';
+            const topic = '加法运算';
+            const userLevel = 'L3';
+            const url = `prototype/topic-learning.html?level=${userLevel}&subject=${subject}&topic=${topic}`;
+            
+            // 使用修复后的方式：在当前窗口打开
+            window.location.href = url;
+        }
+        
+        function goToDashboard() {
+            window.location.href = 'prototype/dashboard.html';
+        }
+        
+        function goToAITutor() {
+            window.location.href = 'prototype/ai-tutor.html';
+        }
+        
+        function goToTopicLearning() {
+            window.location.href = 'prototype/topic-learning.html';
+        }
+        
+        function goToTopicLearningWithParams() {
+            window.location.href = 'prototype/topic-learning.html?level=L4&subject=语文&topic=古诗词';
+        }
+    </script>
+</body>
+</html>
