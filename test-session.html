@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>会话管理测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .logout-btn {
+            background: #dc3545;
+        }
+        .logout-btn:hover {
+            background: #c82333;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🔧 会话管理测试页面</h1>
+    
+    <div class="test-section">
+        <h2>📊 当前会话状态</h2>
+        <div id="sessionStatus" class="status info">
+            正在检查会话状态...
+        </div>
+        <button onclick="checkSession()">🔄 刷新状态</button>
+    </div>
+
+    <div class="test-section">
+        <h2>🔐 登录测试</h2>
+        <input type="text" id="username" placeholder="用户名" value="testuser" style="padding: 8px; margin: 5px;">
+        <input type="password" id="password" placeholder="密码" value="123456" style="padding: 8px; margin: 5px;">
+        <br>
+        <button onclick="testLogin()">🚪 测试登录</button>
+        <button onclick="testLogout()" class="logout-btn">🚪 测试退出</button>
+    </div>
+
+    <div class="test-section">
+        <h2>📝 会话数据详情</h2>
+        <div id="sessionDetails" class="status info">
+            点击"刷新状态"查看详细信息
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🧹 清理测试</h2>
+        <button onclick="clearAllSessions()" class="logout-btn">🗑️ 清除所有会话数据</button>
+        <button onclick="simulateLogout()" class="logout-btn">🔄 模拟退出登录流程</button>
+    </div>
+
+    <script>
+        function checkSession() {
+            const statusDiv = document.getElementById('sessionStatus');
+            const detailsDiv = document.getElementById('sessionDetails');
+            
+            // 检查各种存储状态
+            const localStorageData = {
+                userData: localStorage.getItem('userData'),
+                userToken: localStorage.getItem('userToken'),
+                sessionId: localStorage.getItem('sessionId'),
+                isLoggedIn: localStorage.getItem('isLoggedIn'),
+                loginTime: localStorage.getItem('loginTime')
+            };
+            
+            const sessionStorageData = {
+                userData: sessionStorage.getItem('userData'),
+                userToken: sessionStorage.getItem('userToken'),
+                sessionId: sessionStorage.getItem('sessionId'),
+                isLoggedIn: sessionStorage.getItem('isLoggedIn')
+            };
+            
+            const cookies = document.cookie;
+            
+            // 判断登录状态
+            const hasLocalLogin = localStorageData.isLoggedIn === 'true';
+            const hasSessionLogin = sessionStorageData.isLoggedIn === 'true';
+            const hasToken = localStorageData.userToken || sessionStorageData.userToken;
+            const hasUserData = localStorageData.userData || sessionStorageData.userData;
+            
+            let status = '';
+            let statusClass = 'info';
+            
+            if (hasLocalLogin || hasSessionLogin) {
+                if (hasToken && hasUserData) {
+                    status = '✅ 已登录状态 - 所有会话数据完整';
+                    statusClass = 'success';
+                } else {
+                    status = '⚠️ 部分登录状态 - 数据不完整';
+                    statusClass = 'error';
+                }
+            } else {
+                status = '❌ 未登录状态';
+                statusClass = 'error';
+            }
+            
+            statusDiv.className = `status ${statusClass}`;
+            statusDiv.innerHTML = status;
+            
+            // 显示详细信息
+            detailsDiv.innerHTML = `
+                <h3>LocalStorage:</h3>
+                <pre>${JSON.stringify(localStorageData, null, 2)}</pre>
+                <h3>SessionStorage:</h3>
+                <pre>${JSON.stringify(sessionStorageData, null, 2)}</pre>
+                <h3>Cookies:</h3>
+                <pre>${cookies || '无Cookie'}</pre>
+            `;
+        }
+        
+        function testLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (!username || !password) {
+                alert('请输入用户名和密码');
+                return;
+            }
+            
+            fetch('http://localhost:5002/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: username,
+                    password: password
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 模拟登录页面的会话保存逻辑
+                    const token = 'token_' + data.user.id + '_' + Date.now();
+                    const sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+                    
+                    localStorage.setItem('userData', JSON.stringify(data.user));
+                    localStorage.setItem('isLoggedIn', 'true');
+                    localStorage.setItem('loginTime', new Date().toISOString());
+                    localStorage.setItem('userToken', token);
+                    localStorage.setItem('sessionId', sessionId);
+                    
+                    sessionStorage.setItem('userData', JSON.stringify(data.user));
+                    sessionStorage.setItem('isLoggedIn', 'true');
+                    sessionStorage.setItem('userToken', token);
+                    sessionStorage.setItem('sessionId', sessionId);
+                    
+                    const expires = new Date();
+                    expires.setDate(expires.getDate() + 7);
+                    document.cookie = `userToken=${token}; expires=${expires.toUTCString()}; path=/`;
+                    document.cookie = `sessionId=${sessionId}; expires=${expires.toUTCString()}; path=/`;
+                    
+                    alert('✅ 登录成功！会话数据已保存');
+                    checkSession();
+                } else {
+                    alert('❌ 登录失败：' + data.message);
+                }
+            })
+            .catch(error => {
+                alert('❌ 网络错误：' + error.message);
+            });
+        }
+        
+        function testLogout() {
+            if (confirm('确定要退出登录吗？')) {
+                // 清除所有会话数据
+                localStorage.removeItem('userData');
+                localStorage.removeItem('userToken');
+                localStorage.removeItem('sessionId');
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('loginTime');
+                
+                sessionStorage.removeItem('userData');
+                sessionStorage.removeItem('userToken');
+                sessionStorage.removeItem('sessionId');
+                sessionStorage.removeItem('isLoggedIn');
+                
+                document.cookie = 'userToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                document.cookie = 'sessionId=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                
+                alert('✅ 已退出登录，所有会话数据已清除');
+                checkSession();
+            }
+        }
+        
+        function clearAllSessions() {
+            if (confirm('确定要清除所有会话数据吗？')) {
+                localStorage.clear();
+                sessionStorage.clear();
+                document.cookie.split(";").forEach(function(c) { 
+                    document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+                });
+                
+                alert('✅ 所有会话数据已清除');
+                checkSession();
+            }
+        }
+        
+        function simulateLogout() {
+            if (confirm('模拟退出登录流程（跳转到登录页面）')) {
+                // 清除所有会话数据
+                localStorage.removeItem('userData');
+                localStorage.removeItem('userToken');
+                localStorage.removeItem('sessionId');
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('loginTime');
+                
+                sessionStorage.removeItem('userData');
+                sessionStorage.removeItem('userToken');
+                sessionStorage.removeItem('sessionId');
+                sessionStorage.removeItem('isLoggedIn');
+                
+                document.cookie = 'userToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                document.cookie = 'sessionId=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                
+                // 跳转到登录页面，带logout参数
+                window.location.href = 'prototype/login.html?logout=true';
+            }
+        }
+        
+        // 页面加载时检查会话状态
+        window.addEventListener('load', checkSession);
+    </script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>清除会话数据</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 100px auto;
+            padding: 20px;
+            text-align: center;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .success {
+            color: #28a745;
+            font-size: 18px;
+            margin: 20px 0;
+        }
+        .info {
+            color: #6c757d;
+            margin: 20px 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧹 清除会话数据</h1>
+        <div id="status" class="info">正在清除所有会话数据...</div>
+        <button onclick="goToLogin()">前往登录页面</button>
+        <button onclick="goToTest()">前往测试页面</button>
+    </div>
+
+    <script>
+        // 立即清除所有会话数据
+        function clearAllSessions() {
+            try {
+                // 清除localStorage
+                localStorage.removeItem('userData');
+                localStorage.removeItem('userToken');
+                localStorage.removeItem('sessionId');
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('loginTime');
+                
+                // 清除sessionStorage
+                sessionStorage.removeItem('userData');
+                sessionStorage.removeItem('userToken');
+                sessionStorage.removeItem('sessionId');
+                sessionStorage.removeItem('isLoggedIn');
+                
+                // 清除所有localStorage和sessionStorage
+                localStorage.clear();
+                sessionStorage.clear();
+                
+                // 清除Cookie
+                document.cookie.split(";").forEach(function(c) { 
+                    document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+                });
+                
+                console.log('所有会话数据已清除');
+                return true;
+            } catch (e) {
+                console.error('清除会话数据时出错:', e);
+                return false;
+            }
+        }
+        
+        function updateStatus(message, isSuccess = true) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = isSuccess ? 'success' : 'info';
+        }
+        
+        function goToLogin() {
+            window.location.href = 'prototype/login.html';
+        }
+        
+        function goToTest() {
+            window.location.href = 'test-session.html';
+        }
+        
+        // 页面加载时立即执行清除
+        window.addEventListener('load', function() {
+            updateStatus('正在清除所有会话数据...', false);
+            
+            setTimeout(() => {
+                const success = clearAllSessions();
+                if (success) {
+                    updateStatus('✅ 所有会话数据已成功清除！现在可以正常使用系统了。', true);
+                } else {
+                    updateStatus('❌ 清除过程中遇到问题，但已尽力清除。', false);
+                }
+            }, 500);
+        });
+    </script>
+</body>
+</html>

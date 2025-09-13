@@ -140,6 +140,34 @@
             text-decoration: underline;
         }
 
+        /* 错误和成功消息样式 - 与登录页面保持一致 */
+        .error-message {
+            color: #e53e3e;
+            font-size: 0.9em;
+            margin-top: 5px;
+            text-align: center;
+            background: #fed7d7;
+            border: 1px solid #feb2b2;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .success-message {
+            color: #48bb78;
+            font-size: 0.9em;
+            margin-top: 5px;
+            text-align: center;
+            background: #c6f6d5;
+            border: 1px solid #9ae6b4;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .success-message small {
+            color: #2f855a;
+            font-size: 0.8em;
+        }
+
         .progress-bar {
             width: 100%;
             height: 4px;
@@ -660,15 +688,37 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert('注册成功！请登录');
-                    window.location.href = 'login.html';
+                    // 创建友好的成功提示
+                    const successDiv = document.createElement('div');
+                    successDiv.className = 'success-message';
+                    successDiv.innerHTML = `
+                        <div style="text-align: center; padding: 20px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; margin: 20px 0;">
+                            <h3 style="color: #155724; margin: 0 0 10px 0;">🎉 注册成功！</h3>
+                            <p style="color: #155724; margin: 0;">正在跳转到登录页面...</p>
+                        </div>
+                    `;
+                    document.body.insertBefore(successDiv, document.body.firstChild);
+                    
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 2000);
                 } else {
-                    alert(data.message || '注册失败');
+                    // 根据错误类型提供友好提示
+                    let friendlyMessage = data.message;
+                    if (data.message === '用户名或邮箱已存在') {
+                        friendlyMessage = '😔 该用户名或邮箱已被注册，请尝试其他用户名或邮箱';
+                    } else if (data.message.includes('不能为空')) {
+                        friendlyMessage = '📝 ' + data.message + '，请完善信息后重试';
+                    } else {
+                        friendlyMessage = '😞 ' + (data.message || '注册失败，请重试');
+                    }
+                    
+                    alert(friendlyMessage + '\n\n💡 提示：请检查输入信息是否完整和正确');
                 }
             })
             .catch(error => {
                 console.error('注册错误:', error);
-                alert('注册失败，请检查网络连接');
+                alert('🌐 网络连接失败\n\n💡 请检查：\n1) 网络连接是否正常\n2) 后端服务是否启动\n3) 端口5002是否可用');
             })
             .finally(() => {
                 submitBtn.textContent = '完成注册';

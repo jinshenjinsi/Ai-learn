@@ -986,12 +986,27 @@
 
         function logout() {
             if (confirm('确定要退出登录吗？')) {
-                // 清除本地存储的用户数据
+                // 清除所有本地存储的用户数据
                 localStorage.removeItem('userData');
                 localStorage.removeItem('userToken');
+                localStorage.removeItem('sessionId');
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('loginTime');
                 
-                // 跳转到欢迎页面
-                window.location.href = 'welcome.html';
+                // 清除会话存储
+                sessionStorage.removeItem('userData');
+                sessionStorage.removeItem('userToken');
+                sessionStorage.removeItem('sessionId');
+                sessionStorage.removeItem('isLoggedIn');
+                
+                // 清除Cookie
+                document.cookie = 'userToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                document.cookie = 'sessionId=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+                
+                console.log('用户已完全退出登录');
+                
+                // 跳转到登录页面，并添加logout参数确保清除所有状态
+                window.location.href = 'login.html?logout=true';
             }
         }
 
