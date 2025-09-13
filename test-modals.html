@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>弹窗功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .test-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            color: white;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn-plan { background: linear-gradient(135deg, #48bb78, #38a169); }
+        .btn-progress { background: linear-gradient(135deg, #ed8936, #dd6b20); }
+        .btn-competition { background: linear-gradient(135deg, #9f7aea, #805ad5); }
+        .btn-ai { background: linear-gradient(135deg, #667eea, #764ba2); }
+        
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f7fafc;
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2d3748;
+            margin: 0;
+        }
+
+        .close {
+            color: #a0aec0;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #e53e3e;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .feature-card {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .feature-card h4 {
+            margin: 0 0 10px 0;
+            color: #2d3748;
+        }
+
+        .feature-card p {
+            margin: 0;
+            color: #718096;
+            font-size: 0.9em;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .competition-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .competition-item {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .competition-item:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .competition-item h4 {
+            margin: 0 0 5px 0;
+            color: #2d3748;
+        }
+
+        .competition-item p {
+            margin: 0;
+            color: #718096;
+            font-size: 0.8em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 弹窗功能测试</h1>
+        <p>点击下面的按钮测试弹窗功能：</p>
+        
+        <div class="test-buttons">
+            <button class="btn btn-plan" onclick="showModal('learningPlanModal')">
+                📅 学习计划
+            </button>
+            <button class="btn btn-progress" onclick="showModal('progressModal')">
+                📊 学习进度
+            </button>
+            <button class="btn btn-competition" onclick="showModal('competitionModal')">
+                🏆 竞赛题目
+            </button>
+            <a href="ai-tutor.html" class="btn btn-ai">
+                🤖 AI导师
+            </a>
+        </div>
+        
+        <h2>测试说明</h2>
+        <ul>
+            <li>点击"学习计划"按钮应该弹出学习计划弹窗</li>
+            <li>点击"学习进度"按钮应该弹出进度统计弹窗</li>
+            <li>点击"竞赛题目"按钮应该弹出竞赛题目弹窗</li>
+            <li>点击"AI导师"按钮应该跳转到AI导师页面</li>
+        </ul>
+    </div>
+
+    <!-- 学习计划弹窗 -->
+    <div id="learningPlanModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">📅 学习计划</h2>
+                <span class="close" onclick="closeModal('learningPlanModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <h3>个性化学习计划制定</h3>
+                <p>根据您的年级和水平，我们为您制定专属的学习计划：</p>
+                
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>📖 基础巩固</h4>
+                        <p>复习已学知识点，夯实基础</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 75%"></div>
+                        </div>
+                        <small>75% 完成</small>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🚀 能力提升</h4>
+                        <p>学习新知识，提升综合能力</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 45%"></div>
+                        </div>
+                        <small>45% 完成</small>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🏆 竞赛准备</h4>
+                        <p>挑战竞赛题目，冲刺高分</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 20%"></div>
+                        </div>
+                        <small>20% 完成</small>
+                    </div>
+                    <div class="feature-card">
+                        <h4>📊 综合测试</h4>
+                        <p>定期测试，检验学习效果</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 60%"></div>
+                        </div>
+                        <small>60% 完成</small>
+                    </div>
+                </div>
+
+                <h4>本周学习重点：</h4>
+                <ul>
+                    <li>几何图形的性质与计算</li>
+                    <li>代数方程的解法</li>
+                    <li>函数图像的理解</li>
+                    <li>竞赛题目的解题技巧</li>
+                </ul>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button onclick="window.location.href='learning-plan.html'" style="background: #667eea; color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 1.1em;">
+                        查看详细计划
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 学习进度弹窗 -->
+    <div id="progressModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">📊 学习进度</h2>
+                <span class="close" onclick="closeModal('progressModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <h3>学习统计概览</h3>
+                
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h4>📚 学习天数</h4>
+                        <p style="font-size: 2em; color: #667eea; margin: 10px 0;">28</p>
+                        <small>连续学习天数</small>
+                    </div>
+                    <div class="feature-card">
+                        <h4>⏱️ 学习时长</h4>
+                        <p style="font-size: 2em; color: #667eea; margin: 10px 0;">42h</p>
+                        <small>总学习时间</small>
+                    </div>
+                    <div class="feature-card">
+                        <h4>✅ 完成题目</h4>
+                        <p style="font-size: 2em; color: #667eea; margin: 10px 0;">156</p>
+                        <small>已解答题目数</small>
+                    </div>
+                    <div class="feature-card">
+                        <h4>🏆 竞赛成绩</h4>
+                        <p style="font-size: 2em; color: #667eea; margin: 10px 0;">85%</p>
+                        <small>平均正确率</small>
+                    </div>
+                </div>
+
+                <h4>各科目进度：</h4>
+                <div style="margin: 20px 0;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>数学</span>
+                        <span>78%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 78%"></div>
+                    </div>
+                </div>
+                <div style="margin: 20px 0;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>物理</span>
+                        <span>65%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 65%"></div>
+                    </div>
+                </div>
+                <div style="margin: 20px 0;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>化学</span>
+                        <span>52%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 52%"></div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button onclick="window.location.href='progress-tracking.html'" style="background: #667eea; color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 1.1em;">
+                        查看详细统计
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 竞赛题目弹窗 -->
+    <div id="competitionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">🏆 竞赛题目</h2>
+                <span class="close" onclick="closeModal('competitionModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <h3>数学竞赛题库</h3>
+                <p>挑战各类数学竞赛题目，提升解题能力：</p>
+                
+                <div class="competition-list">
+                    <div class="competition-item" onclick="window.location.href='ai-tutor.html'">
+                        <h4>🏆 华罗庚杯</h4>
+                        <p>数学竞赛权威</p>
+                        <small>初二-高三</small>
+                    </div>
+                    <div class="competition-item" onclick="window.location.href='ai-tutor.html'">
+                        <h4>🌟 希望杯</h4>
+                        <p>经典竞赛题目</p>
+                        <small>初一-高三</small>
+                    </div>
+                    <div class="competition-item" onclick="window.location.href='ai-tutor.html'">
+                        <h4>🔺 几何专题</h4>
+                        <p>几何图形题目</p>
+                        <small>初二-高三</small>
+                    </div>
+                    <div class="competition-item" onclick="window.location.href='ai-tutor.html'">
+                        <h4>📐 代数专题</h4>
+                        <p>代数方程题目</p>
+                        <small>初一-高三</small>
+                    </div>
+                    <div class="competition-item" onclick="window.location.href='ai-tutor.html'">
+                        <h4>📊 函数专题</h4>
+                        <p>函数图像题目</p>
+                        <small>初三-高三</small>
+                    </div>
+                    <div class="competition-item" onclick="window.location.href='ai-tutor.html'">
+                        <h4>🧮 数论专题</h4>
+                        <p>数论基础题目</p>
+                        <small>初二-高三</small>
+                    </div>
+                </div>
+
+                <h4>题目特点：</h4>
+                <ul>
+                    <li>✅ 完全本地化，无需网络</li>
+                    <li>✅ 包含完整解答和图形</li>
+                    <li>✅ 按难度分级，循序渐进</li>
+                    <li>✅ 支持多种竞赛类型</li>
+                </ul>
+
+                <div style="text-align: center; margin-top: 30px;">
+                    <button onclick="window.location.href='ai-tutor.html'" style="background: #667eea; color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 1.1em;">
+                        开始挑战
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showModal(modalId) {
+            console.log('显示弹窗:', modalId);
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'block';
+                console.log('弹窗已显示');
+            } else {
+                console.error('找不到弹窗元素:', modalId);
+            }
+        }
+
+        function closeModal(modalId) {
+            console.log('关闭弹窗:', modalId);
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'none';
+                console.log('弹窗已关闭');
+            }
+        }
+
+        // 点击弹窗外部关闭
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        }
+
+        // 页面加载完成后的提示
+        window.onload = function() {
+            console.log('页面加载完成，弹窗功能已准备就绪');
+        }
+    </script>
+</body>
+</html>
+

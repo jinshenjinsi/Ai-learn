@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background: #5a67d8;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 注册功能测试</h1>
+    
+    <div class="form-group">
+        <label>用户名:</label>
+        <input type="text" id="username" value="测试用户" required>
+    </div>
+    
+    <div class="form-group">
+        <label>邮箱:</label>
+        <input type="email" id="email" value="test@example.com" required>
+    </div>
+    
+    <div class="form-group">
+        <label>密码:</label>
+        <input type="password" id="password" value="123456" required>
+    </div>
+    
+    <div class="form-group">
+        <label>年级:</label>
+        <select id="grade">
+            <option value="初二">初二</option>
+            <option value="初三">初三</option>
+        </select>
+    </div>
+    
+    <div class="form-group">
+        <label>年龄:</label>
+        <input type="number" id="age" value="14" required>
+    </div>
+    
+    <div class="form-group">
+        <label>学校:</label>
+        <input type="text" id="school_name" value="测试中学" required>
+    </div>
+    
+    <button onclick="testRegister()">测试注册</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        async function testRegister() {
+            const button = document.querySelector('button');
+            const resultDiv = document.getElementById('result');
+            
+            button.disabled = true;
+            button.textContent = '注册中...';
+            resultDiv.innerHTML = '';
+            
+            try {
+                const response = await fetch('http://localhost:5002/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: document.getElementById('username').value,
+                        email: document.getElementById('email').value,
+                        password: document.getElementById('password').value,
+                        grade: document.getElementById('grade').value,
+                        age: parseInt(document.getElementById('age').value),
+                        school_name: document.getElementById('school_name').value,
+                        school_type: '公立'
+                    })
+                });
+                
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+                
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (data.success) {
+                    resultDiv.innerHTML = '<div class="result success">✅ 注册成功！<br>消息: ' + data.message + '</div>';
+                } else {
+                    resultDiv.innerHTML = '<div class="result error">❌ 注册失败<br>错误: ' + data.message + '</div>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = '<div class="result error">❌ 网络错误<br>错误: ' + error.message + '</div>';
+            } finally {
+                button.disabled = false;
+                button.textContent = '测试注册';
+            }
+        }
+        
+        // 页面加载时检查服务器状态
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch('http://localhost:5002/api/auth/register', {
+                    method: 'OPTIONS'
+                });
+                console.log('Server is running, status:', response.status);
+            } catch (error) {
+                console.error('Server not responding:', error);
+                document.getElementById('result').innerHTML = '<div class="result error">❌ 服务器未响应，请检查后端服务是否启动</div>';
+            }
+        });
+    </script>
+</body>
+</html>
+

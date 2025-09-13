@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #5a67d8;
+        }
+        input {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 AI自习室功能测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 用户注册测试</h2>
+        <input type="text" id="regUsername" placeholder="用户名" value="金祺">
+        <input type="email" id="regEmail" placeholder="邮箱" value="jinqi@test.com">
+        <input type="password" id="regPassword" placeholder="密码" value="123456">
+        <input type="text" id="regGrade" placeholder="年级" value="初中二年级">
+        <input type="number" id="regAge" placeholder="年龄" value="14">
+        <br>
+        <button onclick="testRegister()">测试注册</button>
+        <div id="registerResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. 用户登录测试</h2>
+        <input type="text" id="loginUsername" placeholder="用户名" value="金祺">
+        <input type="password" id="loginPassword" placeholder="密码" value="123456">
+        <br>
+        <button onclick="testLogin()">测试登录</button>
+        <div id="loginResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. 服务器状态检查</h2>
+        <button onclick="checkServers()">检查服务器状态</button>
+        <div id="serverResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. 页面链接测试</h2>
+        <button onclick="window.open('http://localhost:8080/prototype/index.html', '_blank')">打开首页</button>
+        <button onclick="window.open('http://localhost:8080/prototype/login.html', '_blank')">打开登录页</button>
+        <button onclick="window.open('http://localhost:8080/prototype/register.html', '_blank')">打开注册页</button>
+        <button onclick="window.open('http://localhost:8080/prototype/dashboard.html', '_blank')">打开仪表板</button>
+    </div>
+
+    <script>
+        function testRegister() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const grade = document.getElementById('regGrade').value;
+            const age = parseInt(document.getElementById('regAge').value);
+            
+            const resultDiv = document.getElementById('registerResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '注册中...';
+            
+            fetch('http://localhost:5002/api/auth/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: username,
+                    email: email,
+                    password: password,
+                    grade: grade,
+                    age: age
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '✅ 注册成功！' + data.message;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '❌ 注册失败：' + data.message;
+                }
+            })
+            .catch(error => {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ 网络错误：' + error.message;
+            });
+        }
+
+        function testLogin() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '登录中...';
+            
+            fetch('http://localhost:5002/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: username,
+                    password: password
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '✅ 登录成功！用户ID: ' + data.user.user_id + ', 等级: ' + data.user.grade_level;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '❌ 登录失败：' + data.message;
+                }
+            })
+            .catch(error => {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ 网络错误：' + error.message;
+            });
+        }
+
+        function checkServers() {
+            const resultDiv = document.getElementById('serverResult');
+            resultDiv.style.display = 'block';
+            resultDiv.textContent = '检查中...';
+            
+            Promise.all([
+                fetch('http://localhost:8080/prototype/index.html').then(r => r.ok ? '✅' : '❌').catch(() => '❌'),
+                fetch('http://localhost:5001/api/ai-tutor/config').then(r => r.ok ? '✅' : '❌').catch(() => '❌'),
+                fetch('http://localhost:5002/api/auth/register', {method: 'POST'}).then(r => r.ok ? '✅' : '❌').catch(() => '❌')
+            ])
+            .then(results => {
+                resultDiv.className = 'result success';
+                resultDiv.innerHTML = `
+                    <strong>服务器状态：</strong><br>
+                    前端服务器 (8080): ${results[0]}<br>
+                    AI导师API (5001): ${results[1]}<br>
+                    用户认证API (5002): ${results[2]}
+                `;
+            })
+            .catch(error => {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ 检查失败：' + error.message;
+            });
+        }
+    </script>
+</body>
+</html>
+

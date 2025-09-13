@@ -254,25 +254,17 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🎓 AI自习室</h1>
-            <p>欢迎回来，继续您的学习之旅</p>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>🎓 AI自习室</h1>
+                    <p>欢迎回来，继续您的学习之旅</p>
+                </div>
+                <div>
+                    <a href="welcome.html" style="color: white; text-decoration: none; font-size: 0.9rem; background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 6px;">← 返回首页</a>
+                </div>
+            </div>
         </div>
 
-        <div class="demo-accounts">
-            <h4>🔑 演示账户（点击快速登录）</h4>
-            <div class="demo-account">
-                <span>小学三年级 - 张三</span>
-                <button onclick="quickLogin('student1')">快速登录</button>
-            </div>
-            <div class="demo-account">
-                <span>初中一年级 - 李四</span>
-                <button onclick="quickLogin('student2')">快速登录</button>
-            </div>
-            <div class="demo-account">
-                <span>高中二年级 - 王五</span>
-                <button onclick="quickLogin('student3')">快速登录</button>
-            </div>
-        </div>
 
         <form id="loginForm">
             <div class="form-group">
@@ -293,7 +285,7 @@
                 <a href="#" class="forgot-link">忘记密码？</a>
             </div>
 
-            <button type="submit" class="btn">登录</button>
+            <button type="submit" class="btn" id="loginBtn">登录</button>
             <div class="error-message" id="errorMessage"></div>
         </form>
 
@@ -311,72 +303,15 @@
     </div>
 
     <script>
-        // 演示账户数据
-        const demoAccounts = {
-            'student1': {
-                name: '张三',
-                age: 9,
-                grade: '小学三年级',
-                level: 'L1',
-                subjects: ['数学', '语文', '科学'],
-                target_level: '基础提升',
-                username: 'student1',
-                password: '123456'
-            },
-            'student2': {
-                name: '李四',
-                age: 13,
-                grade: '初中一年级',
-                level: 'L3',
-                subjects: ['数学', '物理', '化学', '生物', '语文', '英语'],
-                target_level: '竞赛准备',
-                username: 'student2',
-                password: '123456'
-            },
-            'student3': {
-                name: '王五',
-                age: 17,
-                grade: '高中二年级',
-                level: 'L5',
-                subjects: ['数学', '物理', '化学', '生物', '语文', '英语'],
-                target_level: '全国竞赛',
-                username: 'student3',
-                password: '123456'
-            }
-        };
-
-        function quickLogin(accountKey) {
-            const account = demoAccounts[accountKey];
-            document.getElementById('username').value = account.username;
-            document.getElementById('password').value = account.password;
-            
-            // 自动登录
-            setTimeout(() => {
-                loginUser(account);
-            }, 500);
-        }
-
-        function loginUser(userData) {
-            // 保存用户数据到本地存储
-            localStorage.setItem('userData', JSON.stringify(userData));
-            localStorage.setItem('isLoggedIn', 'true');
-            localStorage.setItem('loginTime', new Date().toISOString());
-            
-            // 显示成功消息
-            const errorDiv = document.getElementById('errorMessage');
-            errorDiv.textContent = '登录成功！正在跳转...';
-            errorDiv.className = 'success-message';
-            
-            // 跳转到主界面
-            setTimeout(() => {
-                window.location.href = 'dashboard.html';
-            }, 1000);
-        }
-
         function login() {
             const username = document.getElementById('username').value;
             const password = document.getElementById('password').value;
             const errorDiv = document.getElementById('errorMessage');
+            
+            if (!errorDiv) {
+                console.error('找不到错误消息元素');
+                return;
+            }
             
             if (!username || !password) {
                 errorDiv.textContent = '请输入用户名和密码';
@@ -386,8 +321,10 @@
             
             // 显示加载状态
             const loginBtn = document.getElementById('loginBtn');
-            loginBtn.textContent = '登录中...';
-            loginBtn.disabled = true;
+            if (loginBtn) {
+                loginBtn.textContent = '登录中...';
+                loginBtn.disabled = true;
+            }
             
             // 发送登录请求到后端
             fetch('http://localhost:5002/api/auth/login', {
@@ -400,8 +337,12 @@
                     password: password
                 })
             })
-            .then(response => response.json())
+            .then(response => {
+                console.log('响应状态:', response.status);
+                return response.json();
+            })
             .then(data => {
+                console.log('API返回数据:', data);
                 if (data.success) {
                     // 保存用户信息到本地存储
                     localStorage.setItem('userData', JSON.stringify(data.user));
@@ -411,10 +352,13 @@
                     errorDiv.textContent = '登录成功！正在跳转...';
                     errorDiv.className = 'success-message';
                     
+                    console.log('准备跳转到 dashboard.html');
                     setTimeout(() => {
+                        console.log('执行跳转');
                         window.location.href = 'dashboard.html';
                     }, 1000);
                 } else {
+                    console.log('登录失败:', data.message);
                     errorDiv.textContent = data.message || '登录失败';
                     errorDiv.className = 'error-message';
                 }
@@ -425,59 +369,23 @@
                 errorDiv.className = 'error-message';
             })
             .finally(() => {
-                loginBtn.textContent = '登录';
-                loginBtn.disabled = false;
+                if (loginBtn) {
+                    loginBtn.textContent = '登录';
+                    loginBtn.disabled = false;
+                }
             });
         }
 
         // 表单提交
         document.getElementById('loginForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            
-            const username = document.getElementById('username').value;
-            const password = document.getElementById('password').value;
-            const errorDiv = document.getElementById('errorMessage');
-            
-            // 检查演示账户
-            for (const [key, account] of Object.entries(demoAccounts)) {
-                if ((account.username === username || account.name === username) && account.password === password) {
-                    loginUser(account);
-                    return;
-                }
-            }
-            
-            // 检查本地存储的账户
-            const storedUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
-            const user = storedUsers.find(u => 
-                (u.username === username || u.email === username) && u.password === password
-            );
-            
-            if (user) {
-                // 构造用户数据
-                const userData = {
-                    name: user.name,
-                    age: user.age,
-                    grade: user.grade,
-                    level: user.level || determineGradeLevel(user.age, user.grade),
-                    subjects: user.subjects || [],
-                    target_level: user.target_level,
-                    username: user.username,
-                    email: user.email,
-                    school: user.school,
-                    phone: user.phone
-                };
-                
-                loginUser(userData);
-            } else {
-                errorDiv.textContent = '用户名或密码错误，请重试';
-                errorDiv.className = 'error-message';
-            }
+            login(); // 直接调用API登录函数
         });
 
         // 忘记密码功能
         document.querySelector('.forgot-link').addEventListener('click', function(e) {
             e.preventDefault();
-            alert('忘记密码功能\n\n请联系管理员或使用演示账户登录\n\n演示账户：\n• student1/123456 (小学三年级)\n• student2/123456 (初中一年级)\n• student3/123456 (高中二年级)');
+            alert('忘记密码功能\n\n请联系管理员重置密码，或重新注册新账户。');
         });
 
         // 页面加载时检查是否已登录

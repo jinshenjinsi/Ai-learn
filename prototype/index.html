@@ -394,68 +394,41 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🎓 AI自习室</h1>
-            <p>智能学习助手 - 让学习更高效，让进步更明显</p>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h1>🎓 AI自习室</h1>
+                    <p>智能学习助手 - 让学习更高效，让进步更明显</p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <a href="welcome.html" class="btn" style="background: #48bb78; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 0.9rem;">🏠 返回首页</a>
+                    <a href="login.html" class="btn" style="background: #667eea; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 0.9rem;">🚀 开始学习</a>
+                </div>
+            </div>
         </div>
 
-        <div class="grade-selector">
-            <h3>📚 选择您的年级</h3>
-            <p>系统将根据您的年级为您推荐合适的学习内容和难度</p>
-            <div class="grade-options">
-                <div class="grade-option" onclick="selectGrade('L1', '小学低年级')">
-                    <h4>小学低年级</h4>
-                    <p>8-9岁 | 三年级-四年级</p>
-                    <div class="subjects-list">
-                        <span class="subject-tag">数学</span>
-                        <span class="subject-tag">语文</span>
-                        <span class="subject-tag">科学</span>
-                    </div>
+        <div class="intro-section">
+            <h3>🎯 个性化学习体验</h3>
+            <p>AI自习室根据您的年级和学习水平，为您提供个性化的学习内容和路径</p>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">🤖</div>
+                    <h4>AI智能导师</h4>
+                    <p>24小时在线指导，个性化答疑解惑</p>
                 </div>
-                <div class="grade-option" onclick="selectGrade('L2', '小学高年级')">
-                    <h4>小学高年级</h4>
-                    <p>10-11岁 | 五年级-六年级</p>
-                    <div class="subjects-list">
-                        <span class="subject-tag">数学</span>
-                        <span class="subject-tag">语文</span>
-                        <span class="subject-tag">英语</span>
-                        <span class="subject-tag">科学</span>
-                    </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📊</div>
+                    <h4>智能评估</h4>
+                    <p>精准评估学习水平，识别知识薄弱点</p>
                 </div>
-                <div class="grade-option" onclick="selectGrade('L3', '初中低年级')">
-                    <h4>初中低年级</h4>
-                    <p>12-13岁 | 初中一年级</p>
-                    <div class="subjects-list">
-                        <span class="subject-tag">数学</span>
-                        <span class="subject-tag">物理</span>
-                        <span class="subject-tag">化学</span>
-                        <span class="subject-tag">生物</span>
-                        <span class="subject-tag">语文</span>
-                        <span class="subject-tag">英语</span>
-                    </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🎯</div>
+                    <h4>自适应学习</h4>
+                    <p>根据进度自动调整难度，提供最适合的内容</p>
                 </div>
-                <div class="grade-option" onclick="selectGrade('L4', '初中高年级')">
-                    <h4>初中高年级</h4>
-                    <p>14-15岁 | 初中二三年级</p>
-                    <div class="subjects-list">
-                        <span class="subject-tag">数学</span>
-                        <span class="subject-tag">物理</span>
-                        <span class="subject-tag">化学</span>
-                        <span class="subject-tag">生物</span>
-                        <span class="subject-tag">语文</span>
-                        <span class="subject-tag">英语</span>
-                    </div>
-                </div>
-                <div class="grade-option" onclick="selectGrade('L5', '高中阶段')">
-                    <h4>高中阶段</h4>
-                    <p>16-18岁 | 高中一二三年级</p>
-                    <div class="subjects-list">
-                        <span class="subject-tag">数学</span>
-                        <span class="subject-tag">物理</span>
-                        <span class="subject-tag">化学</span>
-                        <span class="subject-tag">生物</span>
-                        <span class="subject-tag">语文</span>
-                        <span class="subject-tag">英语</span>
-                    </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🏆</div>
+                    <h4>竞赛培训</h4>
+                    <p>华罗庚杯、希望杯等权威竞赛题库</p>
                 </div>
             </div>
         </div>
@@ -491,9 +464,9 @@
         </div>
 
         <div class="action-buttons">
-            <a href="login.html" class="btn">🔐 登录账户</a>
-            <a href="register.html" class="btn btn-secondary">📝 注册新账户</a>
-            <a href="dashboard.html" class="btn btn-warning">👀 预览界面</a>
+            <a href="login.html" class="btn">🚀 开始学习</a>
+            <a href="register.html" class="btn btn-secondary">📝 注册账户</a>
+            <a href="welcome.html" class="btn btn-warning">📖 了解详情</a>
             <a href="#" class="btn" onclick="showDemo()">🎮 演示模式</a>
         </div>
 

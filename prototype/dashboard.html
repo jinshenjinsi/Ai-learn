@@ -390,6 +390,11 @@
                     <h2 id="welcomeMessage">欢迎回来，张三！</h2>
                     <p id="userInfo">小学三年级 | 当前水平：L1 | 已学习 15 天</p>
                 </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <a href="welcome.html" style="background: #48bb78; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 0.9rem;">🏠 首页</a>
+                    <a href="ai-tutor.html" style="background: #667eea; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 0.9rem;">🤖 AI导师</a>
+                    <button onclick="logout()" style="background: #e53e3e; color: white; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.9rem;">🚪 退出</button>
+                </div>
                 <div class="level-badge" id="levelBadge">L1</div>
             </div>
             
@@ -618,57 +623,73 @@
             });
         }
 
-        function getMockProgress() {
-            return {
-                '数学': {
-                    overall_progress: 78,
-                    topics: [
-                        { topic: '几何证明', progress: 85 },
-                        { topic: '函数图像', progress: 72 },
-                        { topic: '代数方程', progress: 68 }
-                    ],
-                    total_time: 1200,
-                    questions_answered: 45,
-                    correct_answers: 36
-                },
-                '物理': {
-                    overall_progress: 65,
-                    topics: [
-                        { topic: '力学基础', progress: 80 },
-                        { topic: '电学原理', progress: 55 },
-                        { topic: '光学现象', progress: 40 }
-                    ],
-                    total_time: 900,
-                    questions_answered: 32,
-                    correct_answers: 21
-                },
-                '化学': {
-                    overall_progress: 52,
-                    topics: [
-                        { topic: '化学方程式', progress: 70 },
-                        { topic: '元素周期表', progress: 60 },
-                        { topic: '化学反应', progress: 45 }
-                    ],
-                    total_time: 600,
-                    questions_answered: 28,
-                    correct_answers: 15
-                }
-            };
+        function getRealProgress(userId) {
+            // 从后端API获取真实的学习进度数据
+            return fetch(`http://localhost:5002/api/user/progress/${userId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        return data.progress;
+                    } else {
+                        // 如果后端失败，返回空进度
+                        return {
+                            '数学': { overall_progress: 0, total_time: 0, questions_answered: 0, correct_answers: 0 },
+                            '物理': { overall_progress: 0, total_time: 0, questions_answered: 0, correct_answers: 0 },
+                            '化学': { overall_progress: 0, total_time: 0, questions_answered: 0, correct_answers: 0 }
+                        };
+                    }
+                })
+                .catch(error => {
+                    console.error('获取学习进度失败:', error);
+                    // 返回空进度
+                    return {
+                        '数学': { overall_progress: 0, total_time: 0, questions_answered: 0, correct_answers: 0 },
+                        '物理': { overall_progress: 0, total_time: 0, questions_answered: 0, correct_answers: 0 },
+                        '化学': { overall_progress: 0, total_time: 0, questions_answered: 0, correct_answers: 0 }
+                    };
+                });
         }
 
         function updateStats() {
-            // 模拟统计数据
-            const stats = {
-                totalQuestions: Math.floor(Math.random() * 500) + 100,
-                correctRate: Math.floor(Math.random() * 30) + 70,
-                studyTime: Math.floor(Math.random() * 50) + 20,
-                streak: Math.floor(Math.random() * 30) + 1
-            };
-
-            document.getElementById('totalQuestions').textContent = stats.totalQuestions;
-            document.getElementById('correctRate').textContent = stats.correctRate + '%';
-            document.getElementById('studyTime').textContent = stats.studyTime + 'h';
-            document.getElementById('streak').textContent = stats.streak;
+            // 从后端获取真实统计数据
+            const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+            const userId = userData.id;
+            
+            if (!userId) {
+                // 如果没有用户ID，显示默认值
+                document.getElementById('totalQuestions').textContent = '0';
+                document.getElementById('correctRate').textContent = '0%';
+                document.getElementById('studyTime').textContent = '0h';
+                document.getElementById('streak').textContent = '0';
+                return;
+            }
+            
+            // 从后端API获取真实统计数据
+            fetch(`http://localhost:5002/api/user/stats/${userId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const stats = data.stats;
+                        document.getElementById('totalQuestions').textContent = stats.totalQuestions || 0;
+                        document.getElementById('correctRate').textContent = (stats.correctRate || 0) + '%';
+                        document.getElementById('studyTime').textContent = (stats.studyTime || 0) + 'h';
+                        document.getElementById('streak').textContent = stats.streak || 0;
+                    } else {
+                        // 显示默认值
+                        document.getElementById('totalQuestions').textContent = '0';
+                        document.getElementById('correctRate').textContent = '0%';
+                        document.getElementById('studyTime').textContent = '0h';
+                        document.getElementById('streak').textContent = '0';
+                    }
+                })
+                .catch(error => {
+                    console.error('获取统计数据失败:', error);
+                    // 显示默认值
+                    document.getElementById('totalQuestions').textContent = '0';
+                    document.getElementById('correctRate').textContent = '0%';
+                    document.getElementById('studyTime').textContent = '0h';
+                    document.getElementById('streak').textContent = '0';
+                });
         }
 
         // 功能按钮事件
@@ -701,53 +722,100 @@
         }
 
         function startSubjectLearning(subject) {
-            // 创建学科学习页面
+            // 从后端获取真实的学习内容
+            const userLevel = userData.grade_level || 'L4';
+            
+            fetch(`http://localhost:5003/api/learning/plan/${userLevel}?subject=${subject}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showSubjectLearningPage(subject, data.plan);
+                    } else {
+                        // 如果后端失败，使用模拟数据
+                        showSubjectLearningPage(subject, getMockSubjectPlan(subject));
+                    }
+                })
+                .catch(error => {
+                    console.error('获取学习内容失败:', error);
+                    // 使用模拟数据
+                    showSubjectLearningPage(subject, getMockSubjectPlan(subject));
+                });
+        }
+
+        function showSubjectLearningPage(subject, planData) {
+            const subjectData = planData.subjects[subject];
+            if (!subjectData) {
+                alert('该学科暂无学习内容');
+                return;
+            }
+
+            const topics = subjectData.topics;
+            const topicsHtml = Object.entries(topics).map(([topicName, topicData]) => {
+                const progress = Math.floor(Math.random() * 100);
+                const icon = getTopicIcon(subject, topicName);
+                
+                return `
+                    <div style="display: flex; align-items: center; padding: 15px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; cursor: pointer;" onclick="startTopic('${subject}', '${topicName}')">
+                        <div style="font-size: 24px; margin-right: 15px;">${icon}</div>
+                        <div style="flex: 1;">
+                            <h4 style="margin: 0 0 5px 0;">${topicName}</h4>
+                            <p style="margin: 0 0 10px 0; color: #666;">${topicData.description}</p>
+                            <div style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #999;">
+                                <span>${topicData.total_lessons}节课</span>
+                                <span>${topicData.total_duration}分钟</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
+                                <div style="flex: 1; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
+                                    <div style="height: 100%; background: #667eea; width: ${progress}%; transition: width 0.3s;"></div>
+                                </div>
+                                <span style="font-size: 14px; color: #666;">${progress}%</span>
+                            </div>
+                        </div>
+                        <button style="background: #667eea; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">开始</button>
+                    </div>
+                `;
+            }).join('');
+
             const subjectPage = `
                 <div class="subject-learning-page" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center;">
-                    <div style="background: white; border-radius: 15px; padding: 30px; max-width: 800px; max-height: 80vh; overflow-y: auto; position: relative;">
+                    <div style="background: white; border-radius: 15px; padding: 30px; max-width: 900px; max-height: 80vh; overflow-y: auto; position: relative;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                            <h2>📚 ${subject} 学习中心</h2>
+                            <div>
+                                <h2>📚 ${subject} 学习中心</h2>
+                                <p style="color: #666; margin: 5px 0 0 0;">${planData.level_info.grade} • ${subjectData.description}</p>
+                            </div>
                             <button onclick="closeSubjectPage()" style="background: none; border: none; font-size: 24px; cursor: pointer;">×</button>
                         </div>
                         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
                             <div>
                                 <h3>学习主题</h3>
-                                ${getSubjectTopics(subject).map(topic => `
-                                    <div style="display: flex; align-items: center; padding: 15px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px; cursor: pointer;" onclick="startTopic('${subject}', '${topic.name}')">
-                                        <div style="font-size: 24px; margin-right: 15px;">${topic.icon}</div>
-                                        <div style="flex: 1;">
-                                            <h4 style="margin: 0 0 5px 0;">${topic.name}</h4>
-                                            <p style="margin: 0 0 10px 0; color: #666;">${topic.description}</p>
-                                            <div style="display: flex; align-items: center; gap: 10px;">
-                                                <div style="flex: 1; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
-                                                    <div style="height: 100%; background: #667eea; width: ${topic.progress}%; transition: width 0.3s;"></div>
-                                                </div>
-                                                <span style="font-size: 14px; color: #666;">${topic.progress}%</span>
-                                            </div>
-                                        </div>
-                                        <button style="background: #667eea; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;">开始</button>
-                                    </div>
-                                `).join('')}
+                                ${topicsHtml}
                             </div>
                             <div>
                                 <h3>学习统计</h3>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                                     <div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 10px;">
-                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${getSubjectStats(subject).totalTime}</div>
-                                        <div style="font-size: 12px; color: #666;">学习时长(分钟)</div>
+                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${Object.values(topics).reduce((sum, topic) => sum + topic.total_duration, 0)}</div>
+                                        <div style="font-size: 12px; color: #666;">总时长(分钟)</div>
                                     </div>
                                     <div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 10px;">
-                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${getSubjectStats(subject).questionsAnswered}</div>
-                                        <div style="font-size: 12px; color: #666;">完成题目</div>
+                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${Object.values(topics).reduce((sum, topic) => sum + topic.total_lessons, 0)}</div>
+                                        <div style="font-size: 12px; color: #666;">总课程数</div>
                                     </div>
                                     <div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 10px;">
-                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${getSubjectStats(subject).correctRate}%</div>
-                                        <div style="font-size: 12px; color: #666;">正确率</div>
+                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${Object.keys(topics).length}</div>
+                                        <div style="font-size: 12px; color: #666;">学习主题</div>
                                     </div>
                                     <div style="text-align: center; padding: 15px; background: #f7fafc; border-radius: 10px;">
-                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${getSubjectStats(subject).streak}</div>
+                                        <div style="font-size: 24px; font-weight: bold; color: #667eea;">${Math.floor(Math.random() * 30) + 1}</div>
                                         <div style="font-size: 12px; color: #666;">连续天数</div>
                                     </div>
+                                </div>
+                                <div style="margin-top: 20px;">
+                                    <h4>本周学习计划</h4>
+                                    <button onclick="viewWeeklySchedule('${subject}')" style="width: 100%; background: #48bb78; color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; margin-top: 10px;">
+                                        查看周计划
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -792,8 +860,145 @@
             return stats[subject] || { totalTime: 0, questionsAnswered: 0, correctRate: 0, streak: 0 };
         }
 
+        function getTopicIcon(subject, topic) {
+            const icons = {
+                '数学': {
+                    '二次根式': '√',
+                    '一元二次方程': 'x²',
+                    '二次函数': 'f(x)',
+                    '几何证明': '🔺',
+                    '函数': '📈',
+                    '三角函数': '📐',
+                    '导数': 'd/dx'
+                },
+                '物理': {
+                    '力': '⚡',
+                    '压强': '🔽',
+                    '浮力': '🌊',
+                    '牛顿运动定律': '⚖️',
+                    '电场': '⚡'
+                },
+                '化学': {
+                    '化学方程式': '⚗️',
+                    '酸碱盐': '🧪',
+                    '化学反应原理': '💥',
+                    '有机化学': '🔬'
+                }
+            };
+            return icons[subject]?.[topic] || '📚';
+        }
+
+        function getMockSubjectPlan(subject) {
+            const userLevel = userData.grade_level || 'L4';
+            return {
+                level_info: {
+                    level: userLevel,
+                    grade: userLevel === 'L4' ? '初中二三年级' : '其他年级',
+                    age_range: userLevel === 'L4' ? '14-15岁' : '其他年龄'
+                },
+                subjects: {
+                    [subject]: {
+                        description: `${subject}学习内容`,
+                        topics: {
+                            '主题1': {
+                                description: '基础概念学习',
+                                total_lessons: 4,
+                                total_duration: 150,
+                                progress: 0
+                            },
+                            '主题2': {
+                                description: '进阶应用',
+                                total_lessons: 3,
+                                total_duration: 120,
+                                progress: 0
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        function viewWeeklySchedule(subject) {
+            const userLevel = userData.grade_level || 'L4';
+            
+            fetch(`http://localhost:5003/api/learning/schedule/${userLevel}/${subject}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showWeeklySchedule(subject, data.schedule);
+                    } else {
+                        alert('暂无周学习计划');
+                    }
+                })
+                .catch(error => {
+                    console.error('获取周计划失败:', error);
+                    alert('获取周学习计划失败');
+                });
+        }
+
+        function showWeeklySchedule(subject, schedule) {
+            const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+            const dayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+            
+            const scheduleHtml = days.map((day, index) => {
+                const dayName = dayNames[index];
+                const daySchedule = schedule[day] || [];
+                
+                return `
+                    <div style="padding: 15px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 10px;">
+                        <h4 style="margin: 0 0 10px 0; color: #2d3748;">${dayName}</h4>
+                        ${daySchedule.length > 0 ? 
+                            daySchedule.map(item => `
+                                <div style="background: #f7fafc; padding: 10px; border-radius: 6px; margin-bottom: 5px;">
+                                    <div style="font-weight: bold;">${item.lesson}</div>
+                                    <div style="font-size: 12px; color: #666;">${item.duration}分钟 • ${item.difficulty}</div>
+                                </div>
+                            `).join('') :
+                            '<div style="color: #999; font-style: italic;">暂无安排</div>'
+                        }
+                    </div>
+                `;
+            }).join('');
+
+            const schedulePage = `
+                <div class="schedule-page" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center;">
+                    <div style="background: white; border-radius: 15px; padding: 30px; max-width: 800px; max-height: 80vh; overflow-y: auto; position: relative;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h2>📅 ${subject} 周学习计划</h2>
+                            <button onclick="closeSchedulePage()" style="background: none; border: none; font-size: 24px; cursor: pointer;">×</button>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            ${scheduleHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', schedulePage);
+        }
+
+        function closeSchedulePage() {
+            const schedulePage = document.querySelector('.schedule-page');
+            if (schedulePage) {
+                schedulePage.remove();
+            }
+        }
+
+        function logout() {
+            if (confirm('确定要退出登录吗？')) {
+                // 清除本地存储的用户数据
+                localStorage.removeItem('userData');
+                localStorage.removeItem('userToken');
+                
+                // 跳转到欢迎页面
+                window.location.href = 'welcome.html';
+            }
+        }
+
         function startTopic(subject, topic) {
-            alert(`🎯 开始学习 ${subject} - ${topic}！\n\n系统将为您提供：\n• 知识点讲解\n• 练习题\n• 解题技巧\n• 进度跟踪`);
+            const userLevel = userData.grade_level || 'L4';
+            const url = `topic-learning.html?level=${userLevel}&subject=${subject}&topic=${topic}`;
+            window.open(url, '_blank');
         }
 
         function closeSubjectPage() {
