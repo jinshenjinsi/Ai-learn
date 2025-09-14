@@ -272,6 +272,244 @@
                 transform: translateY(-20px) rotate(5deg);
             }
         }
+
+        /* 数字人助手样式 */
+        #digitalAssistant {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            cursor: pointer;
+        }
+
+        #avatarVideo {
+            /* 移除圆形边框和背景 */
+            border-radius: 0;
+            background: transparent;
+            border: none;
+            
+            /* 3D立体效果 */
+            transform-style: preserve-3d;
+            perspective: 1000px;
+            
+            /* 立体阴影效果 */
+            box-shadow: 
+                0 15px 35px rgba(0,0,0,0.2),
+                0 5px 15px rgba(0,0,0,0.1),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            
+            /* 悬停时的3D效果 */
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            
+            /* 轻微倾斜增加立体感 */
+            transform: rotateY(-5deg) rotateX(5deg) translateZ(10px);
+        }
+
+        #avatarVideo:hover {
+            /* 悬停时更强烈的3D效果 */
+            transform: rotateY(-10deg) rotateX(10deg) translateZ(30px) scale(1.05);
+            box-shadow: 
+                0 25px 50px rgba(0,0,0,0.3),
+                0 10px 30px rgba(0,0,0,0.2),
+                0 0 20px rgba(255,255,255,0.1),
+                inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+
+        /* 数字人容器添加3D环境 */
+        #digitalAssistant {
+            transform-style: preserve-3d;
+            perspective: 1200px;
+        }
+
+        #assistantBubble {
+            position: absolute;
+            bottom: 100px;
+            right: 0;
+            min-width: 200px;
+            max-width: 300px;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 20px;
+            color: #333;
+            font-size: 14px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            display: none;
+            animation: floatUp 3s ease-in-out infinite alternate;
+            border: 2px solid #ffd6e0;
+        }
+
+        #assistantBubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            right: 30px;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 10px solid white;
+        }
+
+        @keyframes floatUp {
+            from { transform: translateY(0px) rotate(-2deg); }
+            to { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        #voiceButton {
+            position: absolute;
+            bottom: -10px;
+            right: -10px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #4CAF50;
+            border: 3px solid white;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+
+        #voiceButton:hover {
+            background: #45a049;
+            transform: scale(1.1);
+        }
+
+        #voiceButton.listening {
+            background: #f44336;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        #chatWindow {
+            position: fixed;
+            bottom: 200px;
+            right: 30px;
+            width: 350px;
+            height: 400px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 2px solid #ffd6e0;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #ffd6e0, #c1e1ff);
+            padding: 15px;
+            text-align: center;
+            color: #333;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin: 10px 0;
+            padding: 10px 15px;
+            border-radius: 15px;
+            max-width: 80%;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .assistant-message {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            margin-right: auto;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        #sendButton {
+            margin-left: 10px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        #sendButton:hover {
+            background: #5a6fd8;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #4CAF50;
+            border: 2px solid white;
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        @media (max-width: 768px) {
+            #chatWindow {
+                width: 300px;
+                height: 350px;
+                right: 15px;
+                bottom: 150px;
+            }
+            
+            #assistantBubble {
+                right: -50px;
+                min-width: 180px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -404,6 +642,33 @@
         </div>
     </footer>
 
+    <!-- 数字人助手组件 -->
+    <div id="digitalAssistant">
+        <video id="avatarVideo" width="120" height="120" autoplay loop muted>
+            <source src="images/dingding.mp4" type="video/mp4">
+            您的浏览器不支持视频播放
+        </video>
+        <div class="status-indicator"></div>
+        <div id="assistantBubble">👋 你好！我是小智，你的AI学习助手！</div>
+        <div id="voiceButton" title="语音交互">🎤</div>
+    </div>
+
+    <!-- 对话窗口 -->
+    <div id="chatWindow">
+        <div class="chat-header">
+            🤖 小智助手
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message assistant-message">
+                你好！我是小智，你的AI学习助手！我可以帮你学习、做题、查看进度。有什么可以帮助你的吗？✨
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="messageInput" placeholder="输入消息..." />
+            <button id="sendButton">发送</button>
+        </div>
+    </div>
+
     <script>
         // 平滑滚动
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -426,6 +691,330 @@
             if (hero) {
                 hero.style.transform = `translateY(${scrolled * 0.5}px)`;
             }
+        });
+
+        // 数字人助手类
+        class DigitalAssistant {
+            constructor() {
+                this.avatarVideo = document.getElementById('avatarVideo');
+                this.bubble = document.getElementById('assistantBubble');
+                this.chatWindow = document.getElementById('chatWindow');
+                this.chatMessages = document.getElementById('chatMessages');
+                this.messageInput = document.getElementById('messageInput');
+                this.sendButton = document.getElementById('sendButton');
+                this.voiceButton = document.getElementById('voiceButton');
+                this.assistantContainer = document.getElementById('digitalAssistant');
+                
+                this.isListening = false;
+                this.isSpeaking = false;
+                this.recognition = null;
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.setupSpeechRecognition();
+                this.setupVideo();
+                this.showWelcomeMessage();
+            }
+            
+            setupEventListeners() {
+                // 头像点击事件
+                this.assistantContainer.addEventListener('click', () => {
+                    this.toggleChatWindow();
+                });
+                
+                // 语音按钮事件
+                this.voiceButton.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggleVoiceInput();
+                });
+                
+                // 发送按钮事件
+                this.sendButton.addEventListener('click', () => {
+                    this.sendMessage();
+                });
+                
+                // 输入框回车事件
+                this.messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.sendMessage();
+                    }
+                });
+                
+                // 自动显示欢迎消息
+                setTimeout(() => {
+                    this.showBubbleMessage("点击我开始对话，或者按🎤按钮说话！");
+                }, 3000);
+            }
+            
+            setupSpeechRecognition() {
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    this.recognition = new SpeechRecognition();
+                    this.recognition.lang = 'zh-CN';
+                    this.recognition.continuous = false;
+                    this.recognition.interimResults = false;
+                    
+                    this.recognition.onstart = () => {
+                        this.isListening = true;
+                        this.voiceButton.classList.add('listening');
+                        this.voiceButton.textContent = '🔴';
+                        this.showBubbleMessage('🎤 正在聆听...');
+                    };
+                    
+                    this.recognition.onresult = (event) => {
+                        const transcript = event.results[0][0].transcript;
+                        this.messageInput.value = transcript;
+                        this.sendMessage(transcript);
+                    };
+                    
+                    this.recognition.onerror = (event) => {
+                        console.error('语音识别错误:', event.error);
+                        this.showBubbleMessage('❌ 语音识别失败，请重试');
+                    };
+                    
+                    this.recognition.onend = () => {
+                        this.isListening = false;
+                        this.voiceButton.classList.remove('listening');
+                        this.voiceButton.textContent = '🎤';
+                    };
+                } else {
+                    this.voiceButton.style.display = 'none';
+                    console.warn('浏览器不支持语音识别');
+                }
+            }
+            
+            setupVideo() {
+                // 确保视频自动播放和循环
+                this.avatarVideo.play().catch(e => {
+                    console.log('视频自动播放被阻止，用户需要手动交互');
+                });
+                
+                // 视频事件监听
+                this.avatarVideo.addEventListener('ended', () => {
+                    this.avatarVideo.currentTime = 0;
+                    this.avatarVideo.play();
+                });
+            }
+            
+            // 视频特殊效果（如需要）
+            addVideoEffect(effect) {
+                switch(effect) {
+                    case 'speak':
+                        // 说话时的3D弹跳效果
+                        this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(5deg) translateZ(20px) scale(1.1)';
+                        this.avatarVideo.style.filter = 'brightness(1.2) saturate(1.2)';
+                        this.avatarVideo.style.boxShadow = '0 20px 40px rgba(0,0,0,0.3), 0 0 30px rgba(255,255,255,0.2)';
+                        
+                        setTimeout(() => {
+                            this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(5deg) translateZ(10px) scale(1.0)';
+                            this.avatarVideo.style.filter = 'brightness(1.0) saturate(1.0)';
+                            this.avatarVideo.style.boxShadow = '0 15px 35px rgba(0,0,0,0.2), 0 5px 15px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.1)';
+                        }, 1000);
+                        break;
+                        
+                    case 'wave':
+                        // 挥手时的3D摇摆效果
+                        this.avatarVideo.style.transform = 'rotateY(-15deg) rotateX(10deg) rotateZ(5deg) translateZ(25px) scale(1.05)';
+                        this.avatarVideo.style.transition = 'all 0.3s ease-in-out';
+                        
+                        // 摇摆动画
+                        let swingCount = 0;
+                        const swingInterval = setInterval(() => {
+                            if (swingCount < 3) {
+                                this.avatarVideo.style.transform = swingCount % 2 === 0 
+                                    ? 'rotateY(-15deg) rotateX(10deg) rotateZ(5deg) translateZ(25px) scale(1.05)'
+                                    : 'rotateY(-5deg) rotateX(10deg) rotateZ(-5deg) translateZ(25px) scale(1.05)';
+                                swingCount++;
+                            } else {
+                                clearInterval(swingInterval);
+                                this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(5deg) translateZ(10px) scale(1.0)';
+                                this.avatarVideo.style.transition = 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                            }
+                        }, 300);
+                        break;
+                        
+                    case 'attention':
+                        // 吸引注意的3D效果
+                        this.avatarVideo.style.transform = 'rotateY(-10deg) rotateX(15deg) translateZ(30px) scale(1.1)';
+                        this.avatarVideo.style.filter = 'brightness(1.3) contrast(1.1)';
+                        this.avatarVideo.style.boxShadow = '0 25px 50px rgba(0,0,0,0.4), 0 0 40px rgba(255,255,255,0.3)';
+                        
+                        setTimeout(() => {
+                            this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(5deg) translateZ(10px) scale(1.0)';
+                            this.avatarVideo.style.filter = 'brightness(1.0) contrast(1.0)';
+                            this.avatarVideo.style.boxShadow = '0 15px 35px rgba(0,0,0,0.2), 0 5px 15px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.1)';
+                        }, 1500);
+                        break;
+                }
+            }
+            
+            showBubbleMessage(message) {
+                this.bubble.textContent = message;
+                this.bubble.style.display = 'block';
+                
+                setTimeout(() => {
+                    this.bubble.style.display = 'none';
+                }, 3000);
+            }
+            
+            showWelcomeMessage() {
+                setTimeout(() => {
+                    this.playWelcomeIntro();
+                }, 2000);
+            }
+            
+            playWelcomeIntro() {
+                const text = "我是智慧人小智，欢迎来到我的世界！";
+                this.showBubbleMessage(text);
+                
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'zh-CN';
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1.1;
+                    
+                    utterance.onstart = () => {
+                        this.addVideoEffect('attention');
+                        this.addVideoEffect('speak');
+                        this.addVideoEffect('wave');
+                    };
+                    
+                    utterance.onend = () => {
+                        // 视频特效结束
+                    };
+                    
+                    speechSynthesis.speak(utterance);
+                }
+            }
+            
+            toggleChatWindow() {
+                if (this.chatWindow.style.display === 'flex') {
+                    this.chatWindow.style.display = 'none';
+                } else {
+                    this.chatWindow.style.display = 'flex';
+                    this.messageInput.focus();
+                }
+            }
+            
+            toggleVoiceInput() {
+                if (!this.recognition) {
+                    this.showBubbleMessage('❌ 浏览器不支持语音识别');
+                    return;
+                }
+                
+                if (this.isListening) {
+                    this.recognition.stop();
+                } else {
+                    this.recognition.start();
+                }
+            }
+            
+            addMessage(content, isUser = false) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${isUser ? 'user-message' : 'assistant-message'}`;
+                messageDiv.textContent = content;
+                this.chatMessages.appendChild(messageDiv);
+                this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+            
+            async sendMessage(message = null) {
+                const query = message || this.messageInput.value.trim();
+                if (!query) return;
+                
+                // 添加用户消息
+                this.addMessage(query, true);
+                this.messageInput.value = '';
+                
+                try {
+                    // 调用助手API
+                    const response = await fetch('http://localhost:5004/api/assistant', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ query: query })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        // 添加助手回复
+                        this.addMessage(data.reply, false);
+                        this.showBubbleMessage(data.reply);
+                        
+                        // 语音播报
+                        this.speak(data.reply);
+                        
+                        // 执行动作
+                        if (data.action) {
+                            this.executeAction(data.action, data.data);
+                        }
+                    } else {
+                        this.addMessage('❌ 抱歉，我遇到了一些问题...', false);
+                        this.showBubbleMessage('❌ 出错了，请重试');
+                    }
+                } catch (error) {
+                    console.error('请求失败:', error);
+                    this.addMessage('❌ 网络连接失败，请检查服务器', false);
+                    this.showBubbleMessage('❌ 网络连接失败');
+                }
+            }
+            
+            speak(text) {
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'zh-CN';
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1.1;
+                    
+                    utterance.onstart = () => {
+                        this.isSpeaking = true;
+                        this.addVideoEffect('speak');
+                    };
+                    
+                    utterance.onend = () => {
+                        this.isSpeaking = false;
+                    };
+                    
+                    speechSynthesis.speak(utterance);
+                }
+            }
+            
+            executeAction(action, data) {
+                switch (action) {
+                    case 'open_learning_plan':
+                        window.location.href = 'learning-plan.html';
+                        break;
+                    case 'open_progress':
+                        window.location.href = 'progress-tracking.html';
+                        break;
+                    case 'open_competition':
+                        window.location.href = 'dashboard.html';
+                        break;
+                    case 'open_ai_tutor':
+                        window.location.href = 'ai-tutor.html';
+                        break;
+                    case 'open_welcome':
+                        window.location.href = 'welcome.html';
+                        break;
+                    case 'open_login':
+                        window.location.href = 'login.html';
+                        break;
+                    case 'open_register':
+                        window.location.href = 'register.html';
+                        break;
+                    default:
+                        console.log('未处理的动作:', action, data);
+                }
+            }
+        }
+        
+        // 初始化数字人助手
+        document.addEventListener('DOMContentLoaded', () => {
+            new DigitalAssistant();
         });
     </script>
 </body>
