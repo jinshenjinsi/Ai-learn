@@ -1,0 +1,24 @@
+{
+  "import_time": "2025-09-14T05:25:52.987771",
+  "database_path": "enhanced_ai_study.db",
+  "statistics": {
+    "courses": 2,
+    "video_courses": 0,
+    "questions": 2,
+    "solutions": 2,
+    "questions_by_subject": {
+      "数学": 1,
+      "语文": 1
+    },
+    "questions_by_difficulty": {
+      "easy": 1,
+      "medium": 1
+    }
+  },
+  "issues": {
+    "missing_solutions": 0,
+    "missing_videos": 2,
+    "invalid_questions": 0
+  },
+  "status": "completed"
+}

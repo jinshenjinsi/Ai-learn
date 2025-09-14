@@ -7,7 +7,7 @@
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from learning_content import learning_content
+from enhanced_learning_content import enhanced_learning_content
 import json
 
 app = Flask(__name__)
@@ -17,7 +17,7 @@ CORS(app)
 def get_content(level):
     """获取指定等级的学习内容"""
     try:
-        content = learning_content.get_content_by_level(level)
+        content = enhanced_learning_content.get_content_by_level(level)
         if not content:
             return jsonify({'success': False, 'message': '未找到该等级的学习内容'}), 404
         
@@ -29,7 +29,7 @@ def get_content(level):
 def get_subjects(level):
     """获取指定等级的所有学科"""
     try:
-        subjects = learning_content.get_subjects_by_level(level)
+        subjects = enhanced_learning_content.get_subjects_by_level(level)
         return jsonify({'success': True, 'subjects': subjects})
     except Exception as e:
         return jsonify({'success': False, 'message': f'获取学科失败: {str(e)}'}), 500
@@ -47,7 +47,7 @@ def get_topics(level, subject):
 def get_lessons(level, subject, topic):
     """获取指定主题的所有课程"""
     try:
-        lessons = learning_content.get_lessons_by_topic(level, subject, topic)
+        lessons = enhanced_learning_content.get_lessons_by_topic(level, subject, topic)
         return jsonify({'success': True, 'lessons': lessons})
     except Exception as e:
         return jsonify({'success': False, 'message': f'获取课程失败: {str(e)}'}), 500
@@ -57,7 +57,7 @@ def get_learning_plan(level):
     """获取学习计划"""
     try:
         subject = request.args.get('subject')
-        plan = learning_content.get_learning_plan(level, subject)
+        plan = enhanced_learning_content.get_learning_plan(level, subject)
         if not plan:
             return jsonify({'success': False, 'message': '未找到学习计划'}), 404
         
@@ -90,7 +90,7 @@ def get_lesson_detail():
         if not all([level, subject, topic, lesson_title]):
             return jsonify({'success': False, 'message': '缺少必要参数'}), 400
         
-        lessons = learning_content.get_lessons_by_topic(level, subject, topic)
+        lessons = enhanced_learning_content.get_lessons_by_topic(level, subject, topic)
         lesson_detail = None
         
         for lesson in lessons:

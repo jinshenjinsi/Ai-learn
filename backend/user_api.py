@@ -118,6 +118,43 @@ def get_progress(user_id):
     except Exception as e:
         return jsonify({'success': False, 'message': f'获取进度失败: {str(e)}'}), 500
 
+@app.route('/api/user/stats/<int:user_id>', methods=['GET'])
+def get_user_stats(user_id):
+    """获取用户学习统计"""
+    try:
+        # 获取用户进度数据
+        progress = user_auth.get_user_progress(user_id)
+        
+        # 计算统计信息
+        total_subjects = len(progress.get('subjects', {}))
+        completed_subjects = sum(1 for subject in progress.get('subjects', {}).values() 
+                               if subject.get('progress_percent', 0) >= 100)
+        
+        # 计算总体进度
+        total_progress = 0
+        if progress.get('subjects'):
+            total_progress = sum(subject.get('progress_percent', 0) 
+                               for subject in progress['subjects'].values()) / total_subjects
+        
+        stats = {
+            'user_id': user_id,
+            'total_subjects': total_subjects,
+            'completed_subjects': completed_subjects,
+            'total_progress_percent': round(total_progress, 1),
+            'study_time_minutes': progress.get('total_study_time', 0),
+            'correct_answers': progress.get('correct_answers', 0),
+            'total_questions': progress.get('total_questions', 0),
+            'accuracy_percent': round((progress.get('correct_answers', 0) / max(progress.get('total_questions', 1), 1)) * 100, 1)
+        }
+        
+        return jsonify({
+            'success': True,
+            'stats': stats
+        })
+        
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'获取统计失败: {str(e)}'}), 500
+
 @app.route('/api/user/update-progress', methods=['POST'])
 def update_progress():
     """更新学习进度"""
