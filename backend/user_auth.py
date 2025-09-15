@@ -14,7 +14,12 @@ from flask import Flask, request, jsonify
 import os
 
 class UserAuth:
-    def __init__(self, db_path='users.db'):
+    def __init__(self, db_path=None):
+        # 统一到项目根目录 users.db，避免不同工作目录导致生成多份数据库
+        if db_path is None:
+            backend_dir = os.path.dirname(os.path.abspath(__file__))
+            project_root = os.path.dirname(backend_dir)
+            db_path = os.path.join(project_root, 'users.db')
         self.db_path = db_path
         self.init_database()
     
@@ -41,6 +46,15 @@ class UserAuth:
                 is_active BOOLEAN DEFAULT 1
             )
         ''')
+
+        # 确保存在 is_admin 字段（SQLite 不支持 IF NOT EXISTS，使用 PRAGMA 检查）
+        cursor.execute("PRAGMA table_info(users)")
+        columns = [row[1] for row in cursor.fetchall()]
+        if 'is_admin' not in columns:
+            try:
+                cursor.execute("ALTER TABLE users ADD COLUMN is_admin BOOLEAN DEFAULT 0")
+            except Exception:
+                pass
         
         # 创建学习进度表
         cursor.execute('''
@@ -76,6 +90,27 @@ class UserAuth:
         
         conn.commit()
         conn.close()
+
+        # 创建默认管理员账号（仅本地开发）：username=admin, password=admin123
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            cursor.execute("SELECT id FROM users WHERE username='admin'")
+            exists = cursor.fetchone()
+            if not exists:
+                password_hash, salt = self.hash_password('admin123')
+                cursor.execute('''
+                    INSERT INTO users (username, email, password_hash, salt, grade, age, school_name, school_type, grade_level, is_active, is_admin)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ''', (
+                    'admin', 'admin@local.dev', password_hash, salt,
+                    '管理员', None, None, None, 'L5', 1, 1
+                ))
+                conn.commit()
+            conn.close()
+        except Exception:
+            # 本地初始化失败不影响主流程
+            pass
     
     def hash_password(self, password, salt=None):
         """密码哈希"""
@@ -130,7 +165,7 @@ class UserAuth:
             
             # 查找用户
             cursor.execute('''
-                SELECT id, username, email, password_hash, salt, grade, age, school_name, school_type, grade_level
+                SELECT id, username, email, password_hash, salt, grade, age, school_name, school_type, grade_level, COALESCE(is_admin, 0)
                 FROM users WHERE username = ? AND is_active = 1
             ''', (username,))
             
@@ -139,7 +174,7 @@ class UserAuth:
                 conn.close()
                 return False, "用户名或密码错误"
             
-            user_id, username, email, password_hash, salt, grade, age, school_name, school_type, grade_level = user
+            user_id, username, email, password_hash, salt, grade, age, school_name, school_type, grade_level, is_admin = user
             
             # 验证密码
             if not self.verify_password(password, password_hash, salt):
@@ -160,7 +195,8 @@ class UserAuth:
                 'age': age,
                 'school_name': school_name,
                 'school_type': school_type,
-                'grade_level': grade_level
+                'grade_level': grade_level,
+                'is_admin': bool(is_admin)
             }
             
         except Exception as e:

@@ -81,6 +81,85 @@ def forgot_password():
     except Exception as e:
         return jsonify({'success': False, 'message': f'操作失败: {str(e)}'}), 500
 
+# ============ 本地用户管理API（仅开发环境） ============
+import sqlite3, os
+
+DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'users.db')
+DB_PATH = os.path.normpath(DB_PATH)
+
+def _require_admin():
+    if request.headers.get('X-Admin', 'false').lower() != 'true':
+        return False, jsonify({'success': False, 'message': '管理员权限不足'}), 403
+    return True, None, None
+
+@app.route('/api/admin/users', methods=['GET'])
+def admin_list_users():
+    try:
+        ok, resp, code = _require_admin()
+        if not ok:
+            return resp, code
+        q = request.args.get('q','').strip()
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+        if q:
+            rows = c.execute("SELECT id, username, email, grade, grade_level, is_active, datetime(created_at) FROM users WHERE username LIKE ? OR email LIKE ? ORDER BY id", (f"%{q}%", f"%{q}%")).fetchall()
+        else:
+            rows = c.execute("SELECT id, username, email, grade, grade_level, is_active, datetime(created_at) FROM users ORDER BY id").fetchall()
+        conn.close()
+        users = [
+            {
+                'id': r[0], 'username': r[1], 'email': r[2], 'grade': r[3], 'grade_level': r[4],
+                'is_active': bool(r[5]), 'created_at': r[6]
+            } for r in rows
+        ]
+        return jsonify({'success': True, 'users': users})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/admin/users/<int:user_id>/disable', methods=['POST'])
+def admin_disable_user(user_id):
+    try:
+        ok, resp, code = _require_admin()
+        if not ok:
+            return resp, code
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+        c.execute("UPDATE users SET is_active=0 WHERE id=?", (user_id,))
+        conn.commit(); conn.close()
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/admin/users/<int:user_id>/enable', methods=['POST'])
+def admin_enable_user(user_id):
+    try:
+        ok, resp, code = _require_admin()
+        if not ok:
+            return resp, code
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+        c.execute("UPDATE users SET is_active=1 WHERE id=?", (user_id,))
+        conn.commit(); conn.close()
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/admin/users/<int:user_id>', methods=['DELETE'])
+def admin_delete_user(user_id):
+    try:
+        ok, resp, code = _require_admin()
+        if not ok:
+            return resp, code
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+        c.execute("DELETE FROM learning_progress WHERE user_id=?", (user_id,))
+        c.execute("DELETE FROM study_records WHERE user_id=?", (user_id,))
+        c.execute("DELETE FROM users WHERE id=?", (user_id,))
+        conn.commit(); conn.close()
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
 @app.route('/api/user/profile/<int:user_id>', methods=['GET'])
 def get_profile(user_id):
     """获取用户资料"""

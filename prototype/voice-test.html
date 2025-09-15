@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>语音测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .test-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 10px;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .log {
+            background: rgba(0,0,0,0.3);
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>语音播放测试</h1>
+        <p>点击按钮测试语音播放功能</p>
+        
+        <button onclick="testVoice()">测试语音播放</button>
+        <button onclick="testAutoVoice()">测试自动播放</button>
+        <button onclick="clearLog()">清除日志</button>
+        
+        <div id="log" class="log"></div>
+    </div>
+
+    <script>
+        let logElement = document.getElementById('log');
+        
+        function log(message) {
+            console.log(message);
+            logElement.textContent += new Date().toLocaleTimeString() + ': ' + message + '\n';
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function clearLog() {
+            logElement.textContent = '';
+        }
+        
+        function testVoice() {
+            log('开始测试语音播放...');
+            
+            if ('speechSynthesis' in window) {
+                log('✅ 语音合成API可用');
+                
+                const text = "Hi您好，我是智慧人丁丁，欢迎来到我的世界";
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 0.8;
+                utterance.pitch = 1.2;
+                utterance.volume = 0.8;
+                
+                utterance.onstart = () => {
+                    log('✅ 语音开始播放');
+                };
+                
+                utterance.onend = () => {
+                    log('✅ 语音播放结束');
+                };
+                
+                utterance.onerror = (event) => {
+                    log('❌ 语音播放错误: ' + event.error);
+                };
+                
+                try {
+                    speechSynthesis.speak(utterance);
+                    log('✅ speechSynthesis.speak() 调用成功');
+                } catch (e) {
+                    log('❌ speechSynthesis.speak() 异常: ' + e.message);
+                }
+            } else {
+                log('❌ 浏览器不支持语音合成');
+            }
+        }
+        
+        function testAutoVoice() {
+            log('测试自动播放...');
+            setTimeout(() => {
+                testVoice();
+            }, 500);
+        }
+        
+        // 页面加载时自动测试
+        window.addEventListener('load', () => {
+            log('页面加载完成，开始自动测试...');
+            setTimeout(() => {
+                testVoice();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
+

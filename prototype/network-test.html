@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网络连接测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f0f0f0;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            border: none;
+            border-radius: 5px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover { background: #0056b3; }
+        .url-list {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .url-list a {
+            display: block;
+            margin: 5px 0;
+            color: #007bff;
+            text-decoration: none;
+        }
+        .url-list a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 网络连接测试</h1>
+    
+    <div class="test-container">
+        <h2>服务器状态检查</h2>
+        <div id="serverStatus" class="status info">检查中...</div>
+        <button onclick="checkServerStatus()">🔄 重新检查</button>
+    </div>
+    
+    <div class="test-container">
+        <h2>可用访问地址</h2>
+        <div class="url-list">
+            <a href="http://localhost:8081/prototype/welcome.html" target="_blank">
+                🌐 http://localhost:8081/prototype/welcome.html
+            </a>
+            <a href="http://127.0.0.1:8081/prototype/welcome.html" target="_blank">
+                🌐 http://127.0.0.1:8081/prototype/welcome.html
+            </a>
+            <a href="http://localhost:8081/prototype/autoplay-test.html" target="_blank">
+                🎵 http://localhost:8081/prototype/autoplay-test.html
+            </a>
+            <a href="http://localhost:8081/test-browser-support.html" target="_blank">
+                🔍 http://localhost:8081/test-browser-support.html
+            </a>
+        </div>
+    </div>
+    
+    <div class="test-container">
+        <h2>网络诊断</h2>
+        <div id="networkInfo" class="status info">收集网络信息...</div>
+        <button onclick="runNetworkDiagnostics()">🔍 运行网络诊断</button>
+    </div>
+    
+    <div class="test-container">
+        <h2>浏览器信息</h2>
+        <div id="browserInfo" class="status info">收集浏览器信息...</div>
+    </div>
+    
+    <div class="test-container">
+        <h2>解决方案</h2>
+        <h3>如果无法访问，请尝试：</h3>
+        <ol>
+            <li><strong>清除浏览器缓存</strong>：Ctrl+Shift+R (Windows) 或 Cmd+Shift+R (Mac)</li>
+            <li><strong>尝试不同端口</strong>：使用8081端口而不是8080</li>
+            <li><strong>使用IP地址</strong>：使用127.0.0.1而不是localhost</li>
+            <li><strong>检查防火墙</strong>：确保没有阻止本地连接</li>
+            <li><strong>尝试无痕模式</strong>：排除扩展程序干扰</li>
+            <li><strong>重启浏览器</strong>：完全关闭后重新打开</li>
+        </ol>
+    </div>
+
+    <script>
+        function checkServerStatus() {
+            const statusDiv = document.getElementById('serverStatus');
+            statusDiv.textContent = '检查服务器状态...';
+            statusDiv.className = 'status info';
+            
+            // 尝试获取当前页面的状态
+            fetch(window.location.href)
+                .then(response => {
+                    if (response.ok) {
+                        statusDiv.textContent = '✅ 服务器运行正常 (HTTP ' + response.status + ')';
+                        statusDiv.className = 'status success';
+                    } else {
+                        statusDiv.textContent = '❌ 服务器响应异常 (HTTP ' + response.status + ')';
+                        statusDiv.className = 'status error';
+                    }
+                })
+                .catch(error => {
+                    statusDiv.textContent = '❌ 无法连接到服务器: ' + error.message;
+                    statusDiv.className = 'status error';
+                });
+        }
+        
+        function runNetworkDiagnostics() {
+            const infoDiv = document.getElementById('networkInfo');
+            let info = [];
+            
+            // 收集网络信息
+            if (navigator.onLine) {
+                info.push('✅ 在线状态: 已连接');
+            } else {
+                info.push('❌ 在线状态: 离线');
+            }
+            
+            if (navigator.connection) {
+                info.push('📶 连接类型: ' + (navigator.connection.effectiveType || '未知'));
+                info.push('📶 下行速度: ' + (navigator.connection.downlink || '未知') + ' Mbps');
+            }
+            
+            info.push('🌐 当前URL: ' + window.location.href);
+            info.push('🌐 协议: ' + window.location.protocol);
+            info.push('🌐 主机: ' + window.location.host);
+            info.push('🌐 端口: ' + window.location.port);
+            
+            infoDiv.innerHTML = info.join('<br>');
+        }
+        
+        function collectBrowserInfo() {
+            const infoDiv = document.getElementById('browserInfo');
+            let info = [];
+            
+            info.push('🖥️ 用户代理: ' + navigator.userAgent);
+            info.push('🌐 语言: ' + navigator.language);
+            info.push('🌐 平台: ' + navigator.platform);
+            info.push('🍪 Cookie启用: ' + (navigator.cookieEnabled ? '是' : '否'));
+            info.push('🔒 安全上下文: ' + (window.isSecureContext ? '是' : '否'));
+            info.push('📱 屏幕分辨率: ' + screen.width + 'x' + screen.height);
+            
+            infoDiv.innerHTML = info.join('<br>');
+        }
+        
+        // 页面加载时自动检查
+        window.addEventListener('load', () => {
+            checkServerStatus();
+            runNetworkDiagnostics();
+            collectBrowserInfo();
+        });
+    </script>
+</body>
+</html>
+

@@ -60,8 +60,12 @@ class EnhancedLearningContentManager:
             
             # 将章节作为主题
             if chapter not in subjects[subject]['topics']:
+                # 课程内容简述
+                brief = course['content'] or ''
+                if len(brief) > 100:
+                    brief = brief[:100] + '...'
                 subjects[subject]['topics'][chapter] = {
-                    'description': course['content'][:100] + '...' if len(course['content']) > 100 else course['content'],
+                    'description': brief,
                     'lessons': [],
                     'progress': 0
                 }
@@ -154,6 +158,23 @@ class EnhancedLearningContentManager:
         except Exception as e:
             print(f"❌ 获取学科列表失败: {e}")
             return []
+
+    def get_topics_by_subject(self, level: str, subject: str) -> List[str]:
+        """获取指定学科的所有主题（章节）"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT DISTINCT chapter FROM courses
+                WHERE grade_level = ? AND subject = ? AND is_active = 1
+                ORDER BY chapter
+            ''', (level, subject))
+            topics = [row[0] for row in cursor.fetchall()]
+            conn.close()
+            return topics
+        except Exception as e:
+            print(f"❌ 获取主题失败: {e}")
+            return []
     
     def get_learning_plan(self, level: str, subject: str = None) -> Dict[str, Any]:
         """获取学习计划"""
@@ -186,48 +207,59 @@ class EnhancedLearningContentManager:
             print(f"❌ 获取学习计划失败: {e}")
             return {}
     
+    def _course_brief(self, row: sqlite3.Row) -> Dict[str, Any]:
+        """将Row课程转换为可序列化的精简字典"""
+        return {
+            'course_id': row['course_id'],
+            'subject': row['subject'],
+            'chapter': row['chapter'],
+            'section': row['section'],
+            'title': row['title'],
+            'difficulty': row['difficulty'],
+            'duration': row['duration']
+        }
+
     def _generate_learning_plan(self, courses: List, level: str, subject: str = None) -> Dict[str, Any]:
-        """生成学习计划"""
+        """生成学习计划（保证JSON可序列化）"""
+        simple_courses = [self._course_brief(c) for c in courses]
+        
         plan = {
             'level': level,
             'subject': subject or '全部学科',
-            'total_courses': len(courses),
-            'estimated_duration': sum(course['duration'] for course in courses),
+            'total_courses': len(simple_courses),
+            'estimated_duration': sum((c.get('duration') or 0) for c in simple_courses),
             'weekly_plan': [],
             'subjects': {}
         }
         
         # 按学科分组
-        subjects_data = {}
-        for course in courses:
-            subj = course['subject']
-            if subj not in subjects_data:
-                subjects_data[subj] = []
-            subjects_data[subj].append(course)
-        
+        subjects_data: Dict[str, List[Dict[str, Any]]] = {}
+        for c in simple_courses:
+            subj = c['subject']
+            subjects_data.setdefault(subj, []).append(c)
         plan['subjects'] = subjects_data
         
-        # 生成周计划（假设每周学习5天，每天1-2小时）
+        # 生成周计划（假设每周学习<=600分钟）
         weeks = []
         current_week = 1
-        current_week_courses = []
+        current_week_courses: List[Dict[str, Any]] = []
         current_week_duration = 0
         
-        for course in courses:
-            if current_week_duration + course['duration'] > 600:  # 每周最多10小时
+        for c in simple_courses:
+            duration = c.get('duration') or 0
+            if current_week_duration + duration > 600 and current_week_courses:
                 weeks.append({
                     'week': current_week,
                     'courses': current_week_courses,
                     'duration': current_week_duration
                 })
                 current_week += 1
-                current_week_courses = [course]
-                current_week_duration = course['duration']
+                current_week_courses = [c]
+                current_week_duration = duration
             else:
-                current_week_courses.append(course)
-                current_week_duration += course['duration']
+                current_week_courses.append(c)
+                current_week_duration += duration
         
-        # 添加最后一周
         if current_week_courses:
             weeks.append({
                 'week': current_week,
@@ -236,11 +268,10 @@ class EnhancedLearningContentManager:
             })
         
         plan['weekly_plan'] = weeks
-        
         return plan
     
     def get_lessons_by_topic(self, level: str, subject: str, topic: str) -> List[Dict[str, Any]]:
-        """获取指定主题的所有课程"""
+        """获取指定主题的所有课程，附带视频资源"""
         try:
             conn = sqlite3.connect(self.db_path)
             conn.row_factory = sqlite3.Row
@@ -253,6 +284,26 @@ class EnhancedLearningContentManager:
             ''', (level, subject, topic))
             
             courses = cursor.fetchall()
+            
+            # 预取视频资源
+            course_ids = [row['course_id'] for row in courses]
+            videos_map: Dict[int, List[Dict[str, Any]]] = {}
+            if course_ids:
+                qmarks = ','.join('?' for _ in course_ids)
+                cursor.execute(f'''
+                    SELECT * FROM video_courses 
+                    WHERE course_id IN ({qmarks}) AND is_active = 1
+                    ORDER BY video_id
+                ''', course_ids)
+                for v in cursor.fetchall():
+                    videos_map.setdefault(v['course_id'], []).append({
+                        'title': v['title'],
+                        'video_url': v['video_url'],
+                        'duration': v['duration'],
+                        'teacher': v['teacher_name'],
+                        'thumbnail': v['thumbnail_url']
+                    })
+            
             conn.close()
             
             lessons = []
@@ -264,7 +315,8 @@ class EnhancedLearningContentManager:
                     'content': course['content'],
                     'difficulty': course['difficulty'],
                     'duration': course['duration'],
-                    'knowledge_points': json.loads(course['knowledge_points']) if course['knowledge_points'] else []
+                    'knowledge_points': json.loads(course['knowledge_points']) if course['knowledge_points'] else [],
+                    'videos': videos_map.get(course['course_id'], [])
                 }
                 lessons.append(lesson)
             
@@ -301,7 +353,7 @@ class EnhancedLearningContentManager:
                     'question_id': question['question_id'],
                     'content': question['content'],
                     'question_type': question['question_type'],
-                    'options': json.loads(question['options']) if question['options'] else None,
+                    'options': json.loads(question['options']) if question.get('options') else None,
                     'answer': question['answer'],
                     'difficulty': question['difficulty'],
                     'score': question['score'],
@@ -319,6 +371,93 @@ class EnhancedLearningContentManager:
         except Exception as e:
             print(f"❌ 获取练习题失败: {e}")
             return []
+
+    def get_exercises_by_chapter(self, level: str, subject: str, chapter: str, difficulty: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
+        """获取指定章节的练习题，可按难度筛选（兼容教材前缀：若含“·”则回退使用后缀章节再次查询）"""
+        try:
+            def query_with(ch: str) -> List[sqlite3.Row]:
+                conn = sqlite3.connect(self.db_path)
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                if difficulty:
+                    cursor.execute('''
+                        SELECT q.*, s.step_by_step_solution, s.key_concepts, s.tips
+                        FROM questions q
+                        LEFT JOIN solutions s ON q.question_id = s.question_id
+                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.difficulty = ? AND q.is_active = 1
+                        ORDER BY q.score DESC, q.estimated_time DESC
+                        LIMIT ?
+                    ''', (level, subject, ch, difficulty, limit))
+                else:
+                    cursor.execute('''
+                        SELECT q.*, s.step_by_step_solution, s.key_concepts, s.tips
+                        FROM questions q
+                        LEFT JOIN solutions s ON q.question_id = s.question_id
+                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.is_active = 1
+                        ORDER BY q.score DESC, q.estimated_time DESC
+                        LIMIT ?
+                    ''', (level, subject, ch, limit))
+                rows = cursor.fetchall()
+                conn.close()
+                return rows
+
+            rows = query_with(chapter)
+            if not rows and ('·' in chapter):
+                # 回退使用去教材前缀的章节名（例如 “八年级上·第二章 二次根式” -> “第二章 二次根式”）
+                suffix = chapter.split('·', 1)[1]
+                rows = query_with(suffix)
+
+            exercises: List[Dict[str, Any]] = []
+            for r in rows:
+                exercises.append({
+                    'question_id': r['question_id'],
+                    'content': r['content'],
+                    'question_type': r['question_type'],
+                    'options': json.loads(r['options']) if r['options'] else None,
+                    'answer': r['answer'],
+                    'difficulty': r['difficulty'],
+                    'score': r['score'],
+                    'estimated_time': r['estimated_time'],
+                    'solution': {
+                        'step_by_step': r['step_by_step_solution'],
+                        'key_concepts': r['key_concepts'],
+                        'tips': r['tips']
+                    } if r['step_by_step_solution'] else None
+                })
+            return exercises
+        except Exception as e:
+            print(f"❌ 获取章节练习题失败: {e}")
+            return []
+
+    def get_weekly_schedule(self, level: str, subject: str) -> Dict[str, List[Dict[str, Any]]]:
+        """基于课程简单生成一周学习计划（周一到周日）"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute('''
+                SELECT * FROM courses 
+                WHERE grade_level = ? AND subject = ? AND is_active = 1
+                ORDER BY chapter, section
+            ''', (level, subject))
+            rows = cursor.fetchall()
+            conn.close()
+            
+            days = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday']
+            schedule: Dict[str, List[Dict[str, Any]]] = {d: [] for d in days}
+            
+            for i, r in enumerate(rows):
+                day = days[i % 7]
+                schedule[day].append({
+                    'lesson': r['title'],
+                    'duration': r['duration'] or 30,
+                    'difficulty': r['difficulty'],
+                    'chapter': r['chapter']
+                })
+            return schedule
+        except Exception as e:
+            print(f"❌ 生成周学习计划失败: {e}")
+            return {}
 
 # 创建全局实例
 enhanced_learning_content = EnhancedLearningContentManager()

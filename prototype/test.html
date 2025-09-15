@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>测试页面</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        .test-info {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .digital-human {
+            position: fixed;
+            top: 15%;
+            right: 5%;
+            width: 17vh;
+            height: 23vh;
+            background: rgba(255,0,0,0.3);
+            border: 2px solid red;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-info">
+        <h1>数字人尺寸测试</h1>
+        <p>如果您看到右上角有一个红色边框的框，那就是数字人的新尺寸：17vh × 23vh</p>
+        <p>这个尺寸比之前小了很多</p>
+        <p>如果没有看到，请强制刷新页面（Ctrl+F5 或 Cmd+Shift+R）</p>
+    </div>
+    
+    <div class="digital-human">
+        数字人<br/>新尺寸
+    </div>
+    
+    <script>
+        console.log('测试页面加载完成');
+        console.log('数字人尺寸应该是 17vh × 23vh');
+    </script>
+</body>
+</html>
+

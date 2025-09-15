@@ -43,6 +43,9 @@
             color: #4a5568;
         }
 
+        .nav-links { display: flex; align-items: center; gap: 10px; }
+        .admin-link { background:#3182ce; color:#fff; padding:8px 12px; border-radius:6px; text-decoration:none; font-size:0.9em; }
+
         .user-info {
             display: flex;
             align-items: center;
@@ -274,24 +277,50 @@
         }
 
         .subject-card {
-            background: rgba(102, 126, 234, 0.05);
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
             border: 2px solid rgba(102, 126, 234, 0.1);
-            border-radius: 10px;
-            padding: 15px;
+            border-radius: 15px;
+            padding: 20px;
             text-align: center;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .subject-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
         }
 
         .subject-card:hover {
             border-color: #667eea;
-            background: rgba(102, 126, 234, 0.1);
-            transform: translateY(-2px);
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.15) 100%);
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2);
+        }
+
+        .subject-card:hover::before {
+            transform: scaleX(1);
         }
 
         .subject-icon {
             font-size: 2em;
             margin-bottom: 10px;
+            transition: all 0.3s ease;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        }
+
+        .subject-card:hover .subject-icon {
+            transform: scale(1.2) rotate(5deg);
+            filter: drop-shadow(0 4px 8px rgba(102, 126, 234, 0.3));
         }
 
         .subject-name {
@@ -373,55 +402,118 @@
         /* 数字人助手样式 */
         #digitalAssistant {
             position: fixed;
-            bottom: 30px;
-            right: 30px;
+            top: 10%;
+            left: 5%;
             z-index: 1000;
             cursor: pointer;
+            width: 40vh;
+            height: 60vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            pointer-events: auto;
+            background: transparent;
         }
 
         #avatarVideo {
-            /* 移除圆形边框和背景 */
-            border-radius: 0;
-            background: transparent;
-            border: none;
+            /* 强制完全透明 - 移除所有背景和边框 */
+            border: none !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            outline: none !important;
+            
+            /* 页面范围内的数字人 */
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            pointer-events: auto;
             
             /* 3D立体效果 */
             transform-style: preserve-3d;
-            perspective: 1000px;
+            perspective: 1500px;
             
-            /* 立体阴影效果 */
+            /* 只保留地面投影，完全透明 */
             box-shadow: 
-                0 15px 35px rgba(0,0,0,0.2),
-                0 5px 15px rgba(0,0,0,0.1),
-                inset 0 1px 0 rgba(255,255,255,0.1);
+                /* 地面投影 */
+                0 40px 80px rgba(0,0,0,0.4),
+                0 25px 50px rgba(0,0,0,0.3),
+                0 15px 30px rgba(0,0,0,0.2) !important;
             
-            /* 悬停时的3D效果 */
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            /* 平滑的立体动画 */
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
             
-            /* 轻微倾斜增加立体感 */
-            transform: rotateY(-5deg) rotateX(5deg) translateZ(10px);
+            /* 页面范围内的视角 */
+            transform: rotateY(-10deg) rotateX(3deg) translateZ(20px) scale(1.0);
+            
+            /* 完全移除所有滤镜效果 */
+            filter: none !important;
+            -webkit-filter: none !important;
+            
+            /* 移除所有形状裁剪 */
+            clip-path: none !important;
+            -webkit-clip-path: none !important;
         }
 
         #avatarVideo:hover {
-            /* 悬停时更强烈的3D效果 */
-            transform: rotateY(-10deg) rotateX(10deg) translateZ(30px) scale(1.05);
+            /* 悬停时的立体感 */
+            transform: rotateY(-15deg) rotateX(8deg) translateZ(30px) scale(1.05);
+            
+            /* 保持透明，只增强地面投影 */
             box-shadow: 
-                0 25px 50px rgba(0,0,0,0.3),
-                0 10px 30px rgba(0,0,0,0.2),
-                0 0 20px rgba(255,255,255,0.1),
-                inset 0 1px 0 rgba(255,255,255,0.2);
+                0 50px 100px rgba(0,0,0,0.5),
+                0 30px 60px rgba(0,0,0,0.4),
+                0 20px 40px rgba(0,0,0,0.3);
+            
+            /* 保持透明，无滤镜效果 */
+            filter: none;
         }
 
-        /* 数字人容器添加3D环境 */
+        /* 数字人容器 - 创造真实的空间环境 */
         #digitalAssistant {
             transform-style: preserve-3d;
-            perspective: 1200px;
+            perspective: 1000px;
+            position: relative;
+        }
+
+        /* 添加地面效果 */
+        #digitalAssistant::before {
+            content: '';
+            position: absolute;
+            bottom: -10%;
+            left: 50%;
+            transform: translateX(-50%) rotateX(60deg);
+            width: 120%;
+            height: 60%;
+            background: radial-gradient(ellipse, rgba(0,0,0,0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        /* 添加环境光效果 */
+        #digitalAssistant::after {
+            content: '';
+            position: absolute;
+            top: -25%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150%;
+            height: 150%;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            z-index: -2;
+            animation: ambientLight 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes ambientLight {
+            0% { opacity: 0.3; transform: translateX(-50%) scale(0.8); }
+            100% { opacity: 0.6; transform: translateX(-50%) scale(1.2); }
         }
 
         #assistantBubble {
             position: absolute;
-            bottom: 100px;
-            right: 0;
+            top: 100px;
+            left: 0;
             min-width: 200px;
             max-width: 300px;
             padding: 15px 20px;
@@ -438,13 +530,13 @@
         #assistantBubble::after {
             content: '';
             position: absolute;
-            bottom: -10px;
-            right: 30px;
+            top: -10px;
+            left: 30px;
             width: 0;
             height: 0;
             border-left: 10px solid transparent;
             border-right: 10px solid transparent;
-            border-top: 10px solid white;
+            border-bottom: 10px solid white;
         }
 
         @keyframes floatUp {
@@ -454,8 +546,8 @@
 
         #voiceButton {
             position: absolute;
-            bottom: -10px;
-            right: -10px;
+            top: -10px;
+            left: -10px;
             width: 40px;
             height: 40px;
             border-radius: 50%;
@@ -603,7 +695,7 @@
             }
             
             #assistantBubble {
-                right: -50px;
+                left: -50px;
                 min-width: 180px;
             }
         }
@@ -613,6 +705,9 @@
     <nav class="navbar">
         <div class="navbar-content">
             <div class="logo">🎓 AI自习室</div>
+            <div class="nav-links">
+                <a href="admin-users.html" class="admin-link" id="adminLink" style="display:none;">👥 用户管理</a>
+            </div>
             <div class="user-info">
                 <div class="user-avatar" id="userAvatar">张</div>
                 <span class="user-name" id="userName">张三</span>
@@ -759,7 +854,7 @@
 
     <!-- 数字人助手组件 -->
     <div id="digitalAssistant">
-        <video id="avatarVideo" width="120" height="120" autoplay loop muted>
+        <video id="avatarVideo" width="400" height="400" autoplay loop muted>
             <source src="images/dingding.mp4" type="video/mp4">
             您的浏览器不支持视频播放
         </video>
@@ -1403,54 +1498,85 @@
                 });
             }
             
-            // 视频特殊效果（如需要）
+            // 视频特殊效果 - 真人互动效果
             addVideoEffect(effect) {
                 switch(effect) {
                     case 'speak':
-                        // 说话时的3D弹跳效果
-                        this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(5deg) translateZ(20px) scale(1.1)';
-                        this.avatarVideo.style.filter = 'brightness(1.2) saturate(1.2)';
-                        this.avatarVideo.style.boxShadow = '0 20px 40px rgba(0,0,0,0.3), 0 0 30px rgba(255,255,255,0.2)';
+                        // 说话时的真实人物效果 - 像真人向前倾身说话
+                        this.avatarVideo.style.transform = 'rotateY(-8deg) rotateX(15deg) translateZ(35px) scale(1.12)';
+                        this.avatarVideo.style.filter = 'brightness(1.3) saturate(1.3) contrast(1.1)';
+                        this.avatarVideo.style.boxShadow = 
+                            '0 40px 90px rgba(0,0,0,0.5), 0 25px 60px rgba(0,0,0,0.4), 0 15px 35px rgba(0,0,0,0.3), 0 0 0 3px rgba(255,255,255,0.2), 0 0 50px rgba(255,255,255,0.3)';
                         
-                        setTimeout(() => {
-                            this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(5deg) translateZ(10px) scale(1.0)';
-                            this.avatarVideo.style.filter = 'brightness(1.0) saturate(1.0)';
-                            this.avatarVideo.style.boxShadow = '0 15px 35px rgba(0,0,0,0.2), 0 5px 15px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.1)';
-                        }, 1000);
+                        // 说话时的呼吸效果
+                        let speakCount = 0;
+                        const speakInterval = setInterval(() => {
+                            if (speakCount < 5) {
+                                const scale = 1.12 + Math.sin(speakCount * 0.5) * 0.02;
+                                this.avatarVideo.style.transform = `rotateY(-8deg) rotateX(15deg) translateZ(35px) scale(${scale})`;
+                                speakCount++;
+                            } else {
+                                clearInterval(speakInterval);
+                                this.avatarVideo.style.transform = 'rotateY(-8deg) rotateX(12deg) translateZ(20px) scale(1.1)';
+                                this.avatarVideo.style.filter = 'brightness(1.0) saturate(1.0) contrast(1.0)';
+                                this.avatarVideo.style.boxShadow = '0 25px 60px rgba(0,0,0,0.4), 0 15px 35px rgba(0,0,0,0.3), 0 8px 20px rgba(0,0,0,0.2), 0 0 0 2px rgba(255,255,255,0.1), 0 0 15px rgba(255,255,255,0.3)';
+                            }
+                        }, 200);
                         break;
                         
                     case 'wave':
-                        // 挥手时的3D摇摆效果
-                        this.avatarVideo.style.transform = 'rotateY(-15deg) rotateX(10deg) rotateZ(5deg) translateZ(25px) scale(1.05)';
-                        this.avatarVideo.style.transition = 'all 0.3s ease-in-out';
+                        // 挥手时的真实人物效果 - 像真人挥手打招呼
+                        this.avatarVideo.style.transform = 'rotateY(-18deg) rotateX(15deg) rotateZ(8deg) translateZ(45px) scale(1.15)';
+                        this.avatarVideo.style.filter = 'brightness(1.4) saturate(1.2)';
+                        this.avatarVideo.style.transition = 'all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
                         
-                        // 摇摆动画
-                        let swingCount = 0;
-                        const swingInterval = setInterval(() => {
-                            if (swingCount < 3) {
-                                this.avatarVideo.style.transform = swingCount % 2 === 0 
-                                    ? 'rotateY(-15deg) rotateX(10deg) rotateZ(5deg) translateZ(25px) scale(1.05)'
-                                    : 'rotateY(-5deg) rotateX(10deg) rotateZ(-5deg) translateZ(25px) scale(1.05)';
-                                swingCount++;
+                        // 真实的挥手摇摆动画 - 左右摇摆
+                        let waveCount = 0;
+                        const waveInterval = setInterval(() => {
+                            if (waveCount < 6) {
+                                const angle = waveCount % 2 === 0 ? 8 : -8;
+                                const translateZ = 45 + Math.sin(waveCount * 0.3) * 10;
+                                this.avatarVideo.style.transform = `rotateY(-18deg) rotateX(15deg) rotateZ(${angle}deg) translateZ(${translateZ}px) scale(1.15)`;
+                                waveCount++;
                             } else {
-                                clearInterval(swingInterval);
-                                this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(5deg) translateZ(10px) scale(1.0)';
-                                this.avatarVideo.style.transition = 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                                clearInterval(waveInterval);
+                                this.avatarVideo.style.transform = 'rotateY(-8deg) rotateX(12deg) translateZ(20px) scale(1.1)';
+                                this.avatarVideo.style.filter = 'brightness(1.0) saturate(1.0)';
+                                this.avatarVideo.style.transition = 'all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
                             }
-                        }, 300);
+                        }, 250);
                         break;
                         
                     case 'attention':
-                        // 吸引注意的3D效果
-                        this.avatarVideo.style.transform = 'rotateY(-10deg) rotateX(15deg) translateZ(30px) scale(1.1)';
-                        this.avatarVideo.style.filter = 'brightness(1.3) contrast(1.1)';
-                        this.avatarVideo.style.boxShadow = '0 25px 50px rgba(0,0,0,0.4), 0 0 40px rgba(255,255,255,0.3)';
+                        // 吸引注意的真实人物效果 - 像真人向前走一步
+                        this.avatarVideo.style.transform = 'rotateY(-10deg) rotateX(18deg) translateZ(50px) scale(1.2)';
+                        this.avatarVideo.style.filter = 'brightness(1.5) contrast(1.2) saturate(1.4)';
+                        this.avatarVideo.style.boxShadow = 
+                            '0 50px 100px rgba(0,0,0,0.6), 0 30px 70px rgba(0,0,0,0.5), 0 20px 40px rgba(0,0,0,0.4), 0 0 0 4px rgba(255,255,255,0.3), 0 0 60px rgba(255,255,255,0.4)';
                         
-                        setTimeout(() => {
-                            this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(5deg) translateZ(10px) scale(1.0)';
-                            this.avatarVideo.style.filter = 'brightness(1.0) contrast(1.0)';
-                            this.avatarVideo.style.boxShadow = '0 15px 35px rgba(0,0,0,0.2), 0 5px 15px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.1)';
-                        }, 1500);
+                        // 吸引注意的呼吸光效
+                        let attentionCount = 0;
+                        const attentionInterval = setInterval(() => {
+                            if (attentionCount < 8) {
+                                const brightness = 1.5 + Math.sin(attentionCount * 0.4) * 0.2;
+                                const scale = 1.2 + Math.sin(attentionCount * 0.3) * 0.05;
+                                this.avatarVideo.style.filter = `brightness(${brightness}) contrast(1.2) saturate(1.4)`;
+                                this.avatarVideo.style.transform = `rotateY(-10deg) rotateX(18deg) translateZ(50px) scale(${scale})`;
+                                attentionCount++;
+                            } else {
+                                clearInterval(attentionInterval);
+                                this.avatarVideo.style.transform = 'rotateY(-8deg) rotateX(12deg) translateZ(20px) scale(1.1)';
+                                this.avatarVideo.style.filter = 'brightness(1.0) contrast(1.0) saturate(1.0)';
+                                this.avatarVideo.style.boxShadow = '0 25px 60px rgba(0,0,0,0.4), 0 15px 35px rgba(0,0,0,0.3), 0 8px 20px rgba(0,0,0,0.2), 0 0 0 2px rgba(255,255,255,0.1), 0 0 15px rgba(255,255,255,0.3)';
+                            }
+                        }, 150);
+                        break;
+                        
+                    case 'listen':
+                        // 倾听时的真实人物效果 - 像真人侧耳倾听
+                        this.avatarVideo.style.transform = 'rotateY(-5deg) rotateX(8deg) translateZ(25px) scale(1.08)';
+                        this.avatarVideo.style.filter = 'brightness(1.1) contrast(1.05)';
+                        this.avatarVideo.style.transition = 'all 0.3s ease-out';
                         break;
                 }
             }
@@ -1622,6 +1748,17 @@
         document.addEventListener('DOMContentLoaded', () => {
             new DigitalAssistant();
         });
+
+        // 仅管理员显示入口（且仅本地环境）
+        (function(){
+            var link = document.getElementById('adminLink');
+            var user = {};
+            try { user = JSON.parse(localStorage.getItem('userData') || '{}'); } catch(e){}
+            var isLocal = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+            if(link && isLocal && user && user.is_admin === true){
+                link.style.display = 'inline-block';
+            }
+        })();
     </script>
 </body>
 </html>

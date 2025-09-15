@@ -20,8 +20,9 @@ class EnhancedDatabase:
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
         
-        # 读取数据库结构文件
-        schema_file = '../database/data_schema.sql'
+        # 读取数据库结构文件（基于当前文件路径构造绝对路径）
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        schema_file = os.path.normpath(os.path.join(base_dir, '../database/data_schema.sql'))
         if os.path.exists(schema_file):
             with open(schema_file, 'r', encoding='utf-8') as f:
                 schema_sql = f.read()
@@ -165,7 +166,7 @@ class EnhancedDatabase:
             {
                 'question_id': 'CHINESE_L3_001',
                 'knowledge_points': json.dumps(['修辞手法', '散文赏析', '语言表达']),
-                'step_by_step_solution': '1. 仔细阅读《春》的文本，寻找修辞手法。\n2. 识别比喻：如"像牛毛，像花针，像细丝"比喻春雨的细密。\n3. 识别拟人：如"小草偷偷地从土里钻出来"赋予小草人的动作。\n4. 识别排比：如"山朗润起来了，水涨起来了，太阳的脸红起来了"形成排比句式。\n5. 分析修辞手法的作用：增强语言的表现力和感染力。',
+                'step_by_step_solution': '1. 仔细阅读《春》的文本，寻找修辞手法。\n2. 识别比喻：如"像牛毛，像花针，像细丝"比喻春雨的细密。\n3. 识别拟人：如"小草偷偷地从土里钻出来"赋予小草人的动作。\n4. 识别排比：如"山朗润起来了，水涨起来了，太阳的脸红起来了"形成排比句式。\n5. 识别修辞手法的作用：增强语言的表现力和感染力。',
                 'key_concepts': '比喻、拟人、排比的定义和作用',
                 'common_mistakes': '混淆不同的修辞手法',
                 'tips': '从语言特点、表达效果等角度分析修辞手法',
