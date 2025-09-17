@@ -122,16 +122,23 @@ def get_lesson_detail():
 
 @app.route('/api/learning/exercises/chapter', methods=['GET'])
 def get_chapter_exercises():
-    """获取指定章节的随堂练习（支持difficulty与limit）"""
+    """获取指定章节的随堂练习（支持 difficulty、limit、page、page_size、stable）"""
     try:
         level = request.args.get('level')
         subject = request.args.get('subject')
         chapter = request.args.get('chapter')
         difficulty = request.args.get('difficulty')
-        limit = int(request.args.get('limit', '10'))
+        # 兼容：limit 直接指定优先；否则使用 page/page_size 计算
+        page = int(request.args.get('page', '1') or '1')
+        page_size = int(request.args.get('page_size', '10') or '10')
+        limit_param = request.args.get('limit')
+        limit = int(limit_param) if limit_param is not None else page_size
+        offset = max(0, (page - 1) * page_size)
+        stable_str = (request.args.get('stable') or '').strip().lower()
+        stable = stable_str in ('1', 'true', 'yes', 'y', 't')
         if not all([level, subject, chapter]):
             return jsonify({'success': False, 'message': '缺少必要参数'}), 400
-        exercises = enhanced_learning_content.get_exercises_by_chapter(level, subject, chapter, difficulty, limit)
+        exercises = enhanced_learning_content.get_exercises_by_chapter(level, subject, chapter, difficulty, limit, offset, stable)
         return jsonify({'success': True, 'exercises': exercises})
     except Exception as e:
         return jsonify({'success': False, 'message': f'获取练习失败: {str(e)}'}), 500

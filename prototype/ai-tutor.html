@@ -460,6 +460,11 @@
     </nav>
 
     <div class="container">
+        <!-- 数字人：在AI导师页内融合，作为语音交互入口 -->
+        <div id="digitalAssistant" style="position: fixed; bottom: 30px; left: 30px; z-index: 1200; cursor: pointer; width: 220px; height: 320px; background: transparent; display: none;">
+            <video id="avatarVideo" autoplay loop muted style="width:100%; height:100%; object-fit: cover; background: transparent; box-shadow: 0 25px 60px rgba(0,0,0,0.35);"></video>
+            <div id="voiceBtn" title="语音对话" style="position:absolute; top:-10px; left:-10px; width:40px; height:40px; border-radius:50%; background:#4CAF50; border:3px solid white; color:#fff; display:flex; align-items:center; justify-content:center;">🎤</div>
+        </div>
         <div class="chat-container">
             <div class="chat-header">
                 <div class="ai-avatar">🤖</div>
@@ -572,6 +577,8 @@
     <script>
         let userData = {};
         let conversationHistory = [];
+        let recognition = null;
+        let speaking = false;
 
         // 页面加载时初始化
         window.addEventListener('load', function() {
@@ -599,7 +606,58 @@
                     sendMessage();
                 }
             });
+            // 加载数字人（与 dashboard 复用视频源）
+            initAssistantAvatar();
         });
+
+        function initAssistantAvatar(){
+            const container = document.getElementById('digitalAssistant');
+            const video = document.getElementById('avatarVideo');
+            const btn = document.getElementById('voiceBtn');
+            // 复用欢迎页视频源
+            const src = document.createElement('source');
+            src.src = 'images/dingding.mp4';
+            src.type = 'video/mp4';
+            video.appendChild(src);
+            video.play().catch(()=>{});
+            container.style.display = 'block';
+            // 语音识别
+            setupSpeech();
+            btn.addEventListener('click', (e)=>{
+                e.stopPropagation();
+                toggleVoice();
+            });
+        }
+
+        function setupSpeech(){
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if(!SR){
+                document.getElementById('voiceBtn').style.display='none';
+                return;
+            }
+            recognition = new SR();
+            recognition.lang = 'zh-CN';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.onstart = ()=>{ document.getElementById('voiceBtn').textContent = '🔴'; };
+            recognition.onend = ()=>{ document.getElementById('voiceBtn').textContent = '🎤'; };
+            recognition.onerror = ()=>{ document.getElementById('voiceBtn').textContent = '🎤'; };
+            recognition.onresult = (ev)=>{
+                const text = ev.results[0][0].transcript;
+                document.getElementById('chatInput').value = text;
+                sendMessage();
+            };
+        }
+
+        function toggleVoice(){
+            if(!recognition) return;
+            try {
+                recognition.start();
+            } catch(e) {
+                // 有些浏览器需要先 stop 再 start
+                try{ recognition.stop(); recognition.start(); }catch(err){}
+            }
+        }
 
         function sendMessage() {
             const input = document.getElementById('chatInput');
@@ -633,6 +691,7 @@
                 hideTypingIndicator();
                 if (data.success) {
                     addMessage(data.response, 'ai', data.suggestions);
+                    speakText(data.response);
                     updateRecommendedContent(data.recommendations);
                     
                     // 显示回复来源
@@ -652,6 +711,17 @@
                 console.error('发送消息失败:', error);
                 addMessage('网络连接失败，请检查网络后重试。', 'ai');
             });
+        }
+
+        function speakText(text){
+            if(!('speechSynthesis' in window)) return;
+            if(speaking) { window.speechSynthesis.cancel(); speaking = false; }
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-CN';
+            u.rate = 0.95; u.pitch = 1.05;
+            u.onstart = ()=>{ speaking = true; };
+            u.onend = ()=>{ speaking = false; };
+            window.speechSynthesis.speak(u);
         }
 
         function sendQuickMessage(message) {

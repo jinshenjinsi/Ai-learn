@@ -285,11 +285,24 @@
             margin-top: 20px;
         }
 
+        /* 课程详情弹层 */
+        .lesson-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 9999; }
+        .lesson-panel { width: min(900px, 92vw); max-height: 86vh; overflow: auto; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); padding: 24px; }
+        .lesson-panel h3 { margin: 0 0 8px 0; color: #2d3748; }
+        .lesson-panel .close-btn { border: none; background: #e2e8f0; color: #2d3748; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+        .modal-actions { display:flex; gap:10px; margin: 12px 0 6px 0; }
+        .modal-btn { padding:8px 12px; border:none; border-radius:8px; cursor:pointer; font-size:14px; }
+        .modal-btn.primary { background:#667eea; color:#fff; }
+        .modal-btn.secondary { background:#edf2f7; color:#2d3748; }
+
         .exercise-section h2 {
             color: #2d3748;
             margin-bottom: 20px;
             font-size: 1.5rem;
         }
+
+        .exercise-toolbar { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+        .select { padding:6px 10px; border:1px solid #e2e8f0; border-radius:6px; }
 
         .exercise-card {
             border: 1px solid #e2e8f0;
@@ -413,8 +426,41 @@
         <!-- 练习题区域 -->
         <div class="exercise-section" id="exerciseSection" style="display: none;">
             <h2>📝 练习题</h2>
+            <div class="exercise-toolbar">
+                <label>难度：</label>
+                <select id="difficultySelect" class="select" onchange="reloadExercises()">
+                    <option value="">全部</option>
+                    <option value="easy">简单</option>
+                    <option value="medium">中等</option>
+                    <option value="hard">困难</option>
+                </select>
+                <label>数量：</label>
+                <select id="limitSelect" class="select" onchange="reloadExercises()">
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="30">30</option>
+                </select>
+            </div>
             <div id="exercisesList">
                 <!-- 练习题将通过JavaScript动态加载 -->
+            </div>
+        </div>
+        
+        <!-- 课程详情弹层 -->
+        <div class="lesson-modal" id="lessonModal">
+            <div class="lesson-panel">
+                <div style="display:flex; justify-content: space-between; align-items:center; margin-bottom:6px;">
+                    <h3 id="modalTitle">课程详情</h3>
+                    <button class="close-btn" onclick="closeLessonModal()">关闭</button>
+                </div>
+                <div id="modalMeta" style="color:#718096; font-size:0.9rem; margin-bottom:10px;"></div>
+                <div id="modalObjectives" style="margin-bottom:10px;"></div>
+                <div id="modalContent" style="white-space: pre-wrap; line-height:1.6;"></div>
+                <div class="modal-actions">
+                    <button class="modal-btn primary" onclick="startPracticeFromLesson()">开始随堂练习</button>
+                    <button class="modal-btn secondary" onclick="openUnitExam()">单元测试</button>
+                    <a class="modal-btn secondary" id="videoLink" href="#" target="_blank" style="text-decoration:none; display:none;">观看配套视频</a>
+                </div>
             </div>
         </div>
     </div>
@@ -511,7 +557,7 @@
                                 ${isCurrent ? '<span style="color: #3182ce;">📍 当前课程</span>' : ''}
                             </div>
                         </div>
-                        <div class="lesson-description">${lesson.description}</div>
+                        <div class="lesson-description">${lesson.description || lesson.content || ''}</div>
                         <div class="lesson-actions">
                             <button class="btn btn-primary" onclick="event.stopPropagation(); startLesson(${index})">
                                 ${isCompleted ? '复习' : isCurrent ? '开始学习' : '预览'}
@@ -569,24 +615,46 @@
         }
 
         function loadExercises() {
-            // 模拟练习题数据
-            currentExercises = [
-                {
-                    type: '选择题',
-                    question: '下列关于二次根式的说法正确的是？',
-                    options: ['选项A', '选项B', '选项C', '选项D'],
-                    answer: '选项B',
-                    explanation: '这是正确的答案解释...'
-                },
-                {
-                    type: '计算题',
-                    question: '计算：√12 + √27 = ?',
-                    answer: '5√3',
-                    explanation: '解题步骤：√12 = 2√3，√27 = 3√3，所以√12 + √27 = 2√3 + 3√3 = 5√3'
-                }
-            ];
+            const difficulty = (document.getElementById('difficultySelect') || {value:''}).value || '';
+            const limit = parseInt((document.getElementById('limitSelect') || {value:'10'}).value || '10', 10);
+            const stable = true; // 使用稳定排序，避免每次点击都重新排序
+            const params = new URLSearchParams({ level, subject, chapter: topic });
+            if (difficulty) params.append('difficulty', difficulty);
+            if (limit) params.append('limit', String(limit));
+            if (stable) params.append('stable', '1');
+            fetch(`http://localhost:5003/api/learning/exercises/chapter?${params.toString()}&_t=${Date.now()}`)
+                .then(r => r.json())
+                .then(d => {
+                    if (d.success) {
+                        // 统一字段映射到前端结构
+                        currentExercises = (d.exercises || []).map((q, idx) => {
+                            const solution = q.solution || {};
+                            const mergedExplain = [
+                                solution.step_by_step,
+                                solution.key_concepts,
+                                solution.tips
+                            ].filter(Boolean).join('\n\n');
+                            return {
+                                type: q.question_type || q.type || (q.options ? '选择题' : '解答题'),
+                                question: q.content || q.question_text || q.question || `题目 ${idx+1}`,
+                                options: q.options || q.choices || null,
+                                answer: q.answer || q.correct_answer || '参考答案',
+                                explanation: mergedExplain || q.explanation || ''
+                            };
+                        });
+                    } else {
+                        currentExercises = [];
+                    }
+                    displayExercises();
+                })
+                .catch(() => {
+                    currentExercises = [];
+                    displayExercises();
+                });
+        }
 
-            displayExercises();
+        function reloadExercises(){
+            loadExercises();
         }
 
         function displayExercises() {
@@ -594,16 +662,33 @@
             const exercisesList = document.getElementById('exercisesList');
 
             if (currentExercises.length === 0) {
-                exerciseSection.style.display = 'none';
+                exerciseSection.style.display = 'block';
+                exercisesList.innerHTML = `<div style="color:#718096;">暂无练习题，请更换难度或稍后重试。</div>`;
                 return;
             }
 
+            // 按question_id去重
+            const uniqueExercises = [];
+            const seenIds = new Set();
+            
+            for (const exercise of currentExercises) {
+                const questionId = exercise.question_id || exercise.id || `temp_${Date.now()}_${Math.random()}`;
+                if (!seenIds.has(questionId)) {
+                    seenIds.add(questionId);
+                    uniqueExercises.push({...exercise, question_id: questionId});
+                }
+            }
+
+            console.log(`练习题去重: 原始${currentExercises.length}题 -> 去重后${uniqueExercises.length}题`);
+
             exerciseSection.style.display = 'block';
-            exercisesList.innerHTML = currentExercises.map((exercise, index) => {
-                if (exercise.type === '选择题') {
+            exercisesList.innerHTML = uniqueExercises.map((exercise, index) => {
+                const debugInfo = exercise.question_id ? `<small style="color:#a0aec0;font-size:0.7rem;">[ID:${exercise.question_id}]</small>` : '';
+                
+                if (exercise.options && exercise.options.length) {
                     return `
                         <div class="exercise-card">
-                            <div class="exercise-question">${index + 1}. ${exercise.question}</div>
+                            <div class="exercise-question">${index + 1}. ${exercise.question} ${debugInfo}</div>
                             <ul class="exercise-options">
                                 ${exercise.options.map((option, optIndex) => `
                                     <li onclick="selectOption(${index}, ${optIndex})">${option}</li>
@@ -611,18 +696,18 @@
                             </ul>
                             <div class="exercise-answer" id="answer-${index}">
                                 <strong>正确答案：</strong>${exercise.answer}<br>
-                                <strong>解释：</strong>${exercise.explanation}
+                                ${exercise.explanation ? `<strong>解析：</strong>${exercise.explanation}` : ''}
                             </div>
                         </div>
                     `;
                 } else {
                     return `
                         <div class="exercise-card">
-                            <div class="exercise-question">${index + 1}. ${exercise.question}</div>
+                            <div class="exercise-question">${index + 1}. ${exercise.question} ${debugInfo}</div>
                             <button class="btn btn-primary" onclick="showAnswer(${index})">查看答案</button>
                             <div class="exercise-answer" id="answer-${index}">
                                 <strong>答案：</strong>${exercise.answer}<br>
-                                <strong>解释：</strong>${exercise.explanation}
+                                ${exercise.explanation ? `<strong>解析：</strong>${exercise.explanation}` : ''}
                             </div>
                         </div>
                     `;
@@ -632,14 +717,89 @@
 
         function startLesson(lessonIndex) {
             const lesson = currentLessons[lessonIndex];
-            alert(`开始学习：${lesson.title}\n\n时长：${lesson.duration}分钟\n难度：${getDifficultyText(lesson.difficulty)}\n\n系统将为您提供详细的课程内容和练习题。`);
-            
-            // 标记课程为已完成
-            if (!lesson.completed) {
-                lesson.completed = true;
-                displayLessons(currentLessons);
-                updateProgress();
-            }
+            // 拉取课程详情（含生成练习题）
+            fetch('http://localhost:5003/api/learning/lesson-detail', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ level, subject, topic, lesson_title: lesson.title })
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success && d.lesson) {
+                    const l = d.lesson;
+                    // 展示弹层
+                    document.getElementById('modalTitle').textContent = l.title;
+                    document.getElementById('modalMeta').textContent = `${getDifficultyText(l.difficulty)} · ${l.duration}分钟`;
+                    document.getElementById('modalObjectives').innerHTML = (l.objectives||[]).map(o=>`<div>• ${o}</div>`).join('');
+                    document.getElementById('modalContent').textContent = l.content || '';
+                    document.getElementById('lessonModal').style.display = 'flex';
+
+                    // 视频链接（若课程绑定了视频）
+                    const videoLink = document.getElementById('videoLink');
+                    if (lesson.videos && lesson.videos.length > 0) {
+                        videoLink.href = lesson.videos[0].video_url;
+                        videoLink.style.display = 'inline-block';
+                    } else {
+                        videoLink.style.display = 'none';
+                    }
+
+                    // 标记完成并刷新进度
+                    if (!lesson.completed) {
+                        lesson.completed = true;
+                        displayLessons(currentLessons);
+                        updateProgress();
+                    }
+
+                    // 使用课程标题触发更精准的章节名（topic 已含章节）重新拉取练习
+                    reloadExercises();
+                } else {
+                    // 失败则仍旧仅标记完成
+                    if (!lesson.completed) {
+                        lesson.completed = true;
+                        displayLessons(currentLessons);
+                        updateProgress();
+                    }
+                }
+            })
+            .catch(()=>{
+                if (!lesson.completed) {
+                    lesson.completed = true;
+                    displayLessons(currentLessons);
+                    updateProgress();
+                }
+            });
+        }
+
+        function closeLessonModal(){
+            document.getElementById('lessonModal').style.display = 'none';
+        }
+
+        function startPracticeFromLesson(){
+            // 从弹层直接触发练习加载（保留用户选择的难度/数量）
+            document.getElementById('lessonModal').style.display = 'none';
+            // 滚动至练习区域
+            document.getElementById('exerciseSection').scrollIntoView({behavior: 'smooth'});
+            reloadExercises();
+        }
+
+        function openUnitExam(){
+            // 简化：按章节汇总每种难度若干题作为单元测试
+            const params = new URLSearchParams({ level, subject, chapter: topic });
+            fetch(`http://localhost:5003/api/learning/exams/chapter?${params.toString()}`)
+              .then(r=>r.json())
+              .then(d=>{
+                if (d.success && d.exam && d.exam.length){
+                    currentExercises = d.exam.map((q, idx)=>({
+                        type: q.question_type || '选择题',
+                        question: q.content || `题目 ${idx+1}`,
+                        options: q.options || null,
+                        answer: q.answer || '',
+                        explanation: (q.solution && (q.solution.step_by_step || q.solution)) || ''
+                    }));
+                    displayExercises();
+                    document.getElementById('exerciseSection').scrollIntoView({behavior: 'smooth'});
+                }
+              });
         }
 
         function showLessonDetail(lessonIndex) {

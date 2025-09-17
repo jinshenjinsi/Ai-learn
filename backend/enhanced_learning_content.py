@@ -11,6 +11,12 @@ from typing import Dict, List, Any, Optional
 
 class EnhancedLearningContentManager:
     def __init__(self, db_path='enhanced_ai_study.db'):
+        # 统一到项目根目录数据库，避免不同工作目录产生多份db
+        import os
+        backend_dir = os.path.dirname(os.path.abspath(__file__))
+        project_root = os.path.dirname(backend_dir)
+        if not os.path.isabs(db_path):
+            db_path = os.path.join(project_root, db_path)
         self.db_path = db_path
     
     def get_content_by_level(self, level: str) -> Optional[Dict[str, Any]]:
@@ -335,12 +341,18 @@ class EnhancedLearningContentManager:
             
             # 根据课程信息查找相关题目
             cursor.execute('''
-                SELECT q.*, s.step_by_step_solution, s.key_concepts, s.tips
+                SELECT 
+                    q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                    q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                    q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                    MAX(s.step_by_step_solution) AS step_by_step_solution,
+                    MAX(s.key_concepts) AS key_concepts,
+                    MAX(s.tips) AS tips
                 FROM questions q
                 LEFT JOIN solutions s ON q.question_id = s.question_id
-                WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ?
-                AND q.is_active = 1
-                ORDER BY q.difficulty, q.score
+                WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.is_active = 1
+                GROUP BY q.question_id
+                ORDER BY RANDOM()
                 LIMIT 10
             ''', (level, subject, topic))
             
@@ -372,40 +384,198 @@ class EnhancedLearningContentManager:
             print(f"❌ 获取练习题失败: {e}")
             return []
 
-    def get_exercises_by_chapter(self, level: str, subject: str, chapter: str, difficulty: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
-        """获取指定章节的练习题，可按难度筛选（兼容教材前缀：若含“·”则回退使用后缀章节再次查询）"""
+    def get_exercises_by_chapter(self, level: str, subject: str, chapter: str, difficulty: Optional[str] = None, limit: int = 10, offset: int = 0, stable: bool = False) -> List[Dict[str, Any]]:
+        """获取指定章节的练习题，可按难度筛选与分页
+
+        参数：
+        - level/subject/chapter/difficulty：筛选条件
+        - limit：每页条数（默认10）
+        - offset：偏移量（用于分页）
+        - stable：是否使用稳定排序（默认 False 为随机顺序）
+        （兼容教材前缀：若含“·”则回退使用后缀章节再次查询）
+        """
         try:
+            # 规范化输入，去除前后空格，避免 URL 传参中的意外空格
+            level = (level or '').strip()
+            subject = (subject or '').strip()
+            chapter = (chapter or '').strip()
+            difficulty = (difficulty or '').strip() if difficulty else None
+
             def query_with(ch: str) -> List[sqlite3.Row]:
                 conn = sqlite3.connect(self.db_path)
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
+                order_clause = 'ORDER BY q.question_id ASC' if stable else 'ORDER BY RANDOM()'
                 if difficulty:
                     cursor.execute('''
-                        SELECT q.*, s.step_by_step_solution, s.key_concepts, s.tips
+                        SELECT 
+                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                            MAX(s.step_by_step_solution) AS step_by_step_solution,
+                            MAX(s.key_concepts) AS key_concepts,
+                            MAX(s.tips) AS tips
                         FROM questions q
                         LEFT JOIN solutions s ON q.question_id = s.question_id
                         WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.difficulty = ? AND q.is_active = 1
-                        ORDER BY q.score DESC, q.estimated_time DESC
-                        LIMIT ?
-                    ''', (level, subject, ch, difficulty, limit))
+                        GROUP BY q.question_id
+                        %s
+                        LIMIT ? OFFSET ?
+                    ''' % (order_clause), (level, subject, ch, difficulty, limit, offset))
                 else:
                     cursor.execute('''
-                        SELECT q.*, s.step_by_step_solution, s.key_concepts, s.tips
+                        SELECT 
+                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                            MAX(s.step_by_step_solution) AS step_by_step_solution,
+                            MAX(s.key_concepts) AS key_concepts,
+                            MAX(s.tips) AS tips
                         FROM questions q
                         LEFT JOIN solutions s ON q.question_id = s.question_id
                         WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.is_active = 1
-                        ORDER BY q.score DESC, q.estimated_time DESC
-                        LIMIT ?
-                    ''', (level, subject, ch, limit))
+                        GROUP BY q.question_id
+                        %s
+                        LIMIT ? OFFSET ?
+                    ''' % (order_clause), (level, subject, ch, limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
                 return rows
 
             rows = query_with(chapter)
+            suffix = None
             if not rows and ('·' in chapter):
                 # 回退使用去教材前缀的章节名（例如 “八年级上·第二章 二次根式” -> “第二章 二次根式”）
-                suffix = chapter.split('·', 1)[1]
+                suffix = chapter.split('·', 1)[1].strip()
                 rows = query_with(suffix)
+
+            # 进一步回退：若仍无结果，尝试 LIKE 模糊匹配章节（包含关系）
+            if not rows:
+                conn = sqlite3.connect(self.db_path)
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                order_clause = 'ORDER BY q.question_id ASC' if stable else 'ORDER BY RANDOM()'
+                if difficulty:
+                    cursor.execute('''
+                        SELECT 
+                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                            MAX(s.step_by_step_solution) AS step_by_step_solution,
+                            MAX(s.key_concepts) AS key_concepts,
+                            MAX(s.tips) AS tips
+                        FROM questions q
+                        LEFT JOIN solutions s ON q.question_id = s.question_id
+                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                          AND q.difficulty = ? AND q.is_active = 1
+                        GROUP BY q.question_id
+                        %s
+                        LIMIT ? OFFSET ?
+                    ''' % (order_clause), (level, subject, chapter, difficulty, limit, offset))
+                else:
+                    cursor.execute('''
+                        SELECT 
+                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                            MAX(s.step_by_step_solution) AS step_by_step_solution,
+                            MAX(s.key_concepts) AS key_concepts,
+                            MAX(s.tips) AS tips
+                        FROM questions q
+                        LEFT JOIN solutions s ON q.question_id = s.question_id
+                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                          AND q.is_active = 1
+                        GROUP BY q.question_id
+                        %s
+                        LIMIT ? OFFSET ?
+                    ''' % (order_clause), (level, subject, chapter, limit, offset))
+                rows = cursor.fetchall()
+                conn.close()
+
+            # 若已有 suffix 且仍无结果，尝试使用 suffix 的关键字（最后一个词）进行 LIKE 模糊匹配
+            if not rows and suffix:
+                keyword = suffix.rsplit(' ', 1)[-1]
+                conn = sqlite3.connect(self.db_path)
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                order_clause = 'ORDER BY q.question_id ASC' if stable else 'ORDER BY RANDOM()'
+                if difficulty:
+                    cursor.execute('''
+                        SELECT 
+                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                            MAX(s.step_by_step_solution) AS step_by_step_solution,
+                            MAX(s.key_concepts) AS key_concepts,
+                            MAX(s.tips) AS tips
+                        FROM questions q
+                        LEFT JOIN solutions s ON q.question_id = s.question_id
+                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                          AND q.difficulty = ? AND q.is_active = 1
+                        GROUP BY q.question_id
+                        %s
+                        LIMIT ? OFFSET ?
+                    ''' % (order_clause), (level, subject, keyword, difficulty, limit, offset))
+                else:
+                    cursor.execute('''
+                        SELECT 
+                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                            MAX(s.step_by_step_solution) AS step_by_step_solution,
+                            MAX(s.key_concepts) AS key_concepts,
+                            MAX(s.tips) AS tips
+                        FROM questions q
+                        LEFT JOIN solutions s ON q.question_id = s.question_id
+                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                          AND q.is_active = 1
+                        GROUP BY q.question_id
+                        %s
+                        LIMIT ? OFFSET ?
+                    ''' % (order_clause), (level, subject, keyword, limit, offset))
+                rows = cursor.fetchall()
+                conn.close()
+
+            # 最后回退：若仍为空，尝试按 subject/level 仅按难度取题（与章节弱绑定，为了不让前端空白）
+            if not rows:
+                conn = sqlite3.connect(self.db_path)
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                order_clause = 'ORDER BY q.question_id ASC' if stable else 'ORDER BY RANDOM()'
+                if difficulty:
+                    cursor.execute('''
+                        SELECT 
+                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                            MAX(s.step_by_step_solution) AS step_by_step_solution,
+                            MAX(s.key_concepts) AS key_concepts,
+                            MAX(s.tips) AS tips
+                        FROM questions q
+                        LEFT JOIN solutions s ON q.question_id = s.question_id
+                        WHERE q.grade_level = ? AND q.subject = ? AND q.is_active = 1 AND q.difficulty = ?
+                        GROUP BY q.question_id
+                        %s
+                        LIMIT ? OFFSET ?
+                    ''' % (order_clause), (level, subject, difficulty, limit, offset))
+                else:
+                    cursor.execute('''
+                        SELECT 
+                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                            MAX(s.step_by_step_solution) AS step_by_step_solution,
+                            MAX(s.key_concepts) AS key_concepts,
+                            MAX(s.tips) AS tips
+                        FROM questions q
+                        LEFT JOIN solutions s ON q.question_id = s.question_id
+                        WHERE q.grade_level = ? AND q.subject = ? AND q.is_active = 1
+                        GROUP BY q.question_id
+                        %s
+                        LIMIT ? OFFSET ?
+                    ''' % (order_clause), (level, subject, limit, offset))
+                rows = cursor.fetchall()
+                conn.close()
 
             exercises: List[Dict[str, Any]] = []
             for r in rows:
