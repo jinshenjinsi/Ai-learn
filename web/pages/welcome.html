@@ -822,7 +822,7 @@
     <!-- 数字人助手组件 -->
     <div id="digitalAssistant">
         <video id="avatarVideo" width="400" height="400" autoplay loop muted>
-            <source src="images/dingding.mp4" type="video/mp4">
+            <source src="../assets/videos/dingding.mp4" type="video/mp4">
             您的浏览器不支持视频播放
         </video>
         <div class="status-indicator"></div>
@@ -1043,10 +1043,10 @@
                 // 确保视频源正确设置
                 const videoSource = this.avatarVideo.querySelector('source');
                 if (videoSource) {
-                    videoSource.src = 'images/dingding.mp4';
+                    videoSource.src = '../assets/videos/dingding.mp4';
                     console.log('视频源设置为:', videoSource.src);
                 }
-                this.avatarVideo.src = 'images/dingding.mp4';
+                this.avatarVideo.src = '../assets/videos/dingding.mp4';
                 console.log('视频源:', this.avatarVideo.src);
                 
                 // 强制设置视频属性并确保透明
