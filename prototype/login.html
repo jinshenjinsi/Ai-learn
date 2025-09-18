@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI自习室 - 用户登录</title>
+    <link rel="icon" href="images/favicon.ico">
     <style>
         * {
             margin: 0;
@@ -350,9 +351,18 @@
                     password: password
                 })
             })
-            .then(response => {
+            .then(async response => {
                 console.log('响应状态:', response.status);
-                return response.json();
+                let data;
+                try {
+                    data = await response.json();
+                } catch (e) {
+                    data = { success: false, message: '服务器未返回JSON，状态 ' + response.status };
+                }
+                if (!response.ok) {
+                    throw data;
+                }
+                return data;
             })
             .then(data => {
                 console.log('API返回数据:', data);
@@ -409,7 +419,8 @@
             })
             .catch(error => {
                 console.error('登录错误:', error);
-                errorDiv.innerHTML = '🌐 网络连接失败<br><small>💡 请检查：1) 网络连接 2) 后端服务是否启动 3) 端口5002是否可用</small>';
+                const msg = (error && error.message) ? error.message : '网络连接失败';
+                errorDiv.innerHTML = '❌ ' + msg + '<br><small>💡 请检查：1) 网络连接 2) 后端服务是否启动 3) 端口5002是否可用</small>';
                 errorDiv.className = 'error-message';
             })
             .finally(() => {

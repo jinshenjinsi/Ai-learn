@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能出题系统 - AI自习室</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            background: #f9f9f9;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .user-level {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .level-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .level-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .level-card .level {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .level-card .points {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .questions-list {
+            margin-top: 20px;
+        }
+
+        .question-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .question-card h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .question-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .question-content {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .question-options {
+            margin-left: 20px;
+        }
+
+        .question-options li {
+            margin-bottom: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .success {
+            background: #efe;
+            color: #363;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 智能出题系统</h1>
+            <p>基于AI的个性化题目生成，让学习更精准、更高效</p>
+        </div>
+
+        <div class="content">
+            <!-- 用户水平分析 -->
+            <div class="section">
+                <h2>📊 用户水平分析</h2>
+                <div class="form-group">
+                    <label for="analyzeSubject">选择学科：</label>
+                    <select id="analyzeSubject">
+                        <option value="数学">数学</option>
+                        <option value="物理">物理</option>
+                        <option value="化学">化学</option>
+                        <option value="生物">生物</option>
+                        <option value="语文">语文</option>
+                        <option value="英语">英语</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="analyzeUserLevel()">分析我的学习水平</button>
+                <div id="userLevelResult"></div>
+            </div>
+
+            <!-- 智能出题 -->
+            <div class="section">
+                <h2>🎯 智能出题</h2>
+                <div class="form-group">
+                    <label for="subject">学科：</label>
+                    <select id="subject">
+                        <option value="数学">数学</option>
+                        <option value="物理">物理</option>
+                        <option value="化学">化学</option>
+                        <option value="生物">生物</option>
+                        <option value="语文">语文</option>
+                        <option value="英语">英语</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="questionCount">题目数量：</label>
+                    <input type="number" id="questionCount" value="10" min="1" max="50">
+                </div>
+                <button class="btn" onclick="generateSmartQuestions()">生成个性化题目</button>
+                <div id="generationResult"></div>
+            </div>
+
+            <!-- 题目展示 -->
+            <div class="section">
+                <h2>📝 生成的题目</h2>
+                <div id="questionsList"></div>
+            </div>
+
+            <!-- 系统统计 -->
+            <div class="section">
+                <h2>📈 系统统计</h2>
+                <div class="stats" id="systemStats">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalQuestions">0</div>
+                        <div class="stat-label">总题目数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="generatedToday">0</div>
+                        <div class="stat-label">今日生成</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="userAccuracy">0%</div>
+                        <div class="stat-label">准确率</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="weakPoints">0</div>
+                        <div class="stat-label">薄弱点</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取当前用户ID（从localStorage或登录状态）
+        const currentUserId = localStorage.getItem('userId') || 3; // 默认使用金祺的ID
+
+        // 分析用户水平
+        async function analyzeUserLevel() {
+            const subject = document.getElementById('analyzeSubject').value;
+            const resultDiv = document.getElementById('userLevelResult');
+            
+            resultDiv.innerHTML = '<div class="loading">正在分析您的学习水平...</div>';
+            
+            try {
+                const response = await fetch(`http://localhost:5005/api/smart-questions/analyze-user?user_id=${currentUserId}&subject=${encodeURIComponent(subject)}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const level = data.user_level;
+                    resultDiv.innerHTML = `
+                        <div class="success">分析完成！</div>
+                        <div class="user-level">
+                            <div class="level-card">
+                                <h3>整体水平</h3>
+                                <div class="level">${getLevelText(level.level)}</div>
+                            </div>
+                            <div class="level-card">
+                                <h3>薄弱知识点</h3>
+                                <div class="points">${level.weak_points.length > 0 ? level.weak_points.join(', ') : '暂无薄弱点'}</div>
+                            </div>
+                            <div class="level-card">
+                                <h3>优势知识点</h3>
+                                <div class="points">${level.strong_points.length > 0 ? level.strong_points.join(', ') : '暂无优势点'}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">分析失败: ${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">网络错误: ${error.message}</div>`;
+            }
+        }
+
+        // 生成智能题目
+        async function generateSmartQuestions() {
+            const subject = document.getElementById('subject').value;
+            const count = document.getElementById('questionCount').value;
+            const resultDiv = document.getElementById('generationResult');
+            const questionsDiv = document.getElementById('questionsList');
+            
+            resultDiv.innerHTML = '<div class="loading">正在生成个性化题目...</div>';
+            questionsDiv.innerHTML = '';
+            
+            try {
+                const response = await fetch('http://localhost:5005/api/smart-questions/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: currentUserId,
+                        subject: subject,
+                        count: parseInt(count),
+                        grade_level: 'L4'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="success">成功生成 ${data.count} 道个性化题目！</div>`;
+                    displayQuestions(data.questions);
+                    updateStats();
+                } else {
+                    resultDiv.innerHTML = `<div class="error">生成失败: ${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">网络错误: ${error.message}</div>`;
+            }
+        }
+
+        // 显示题目
+        function displayQuestions(questions) {
+            const questionsDiv = document.getElementById('questionsList');
+            
+            if (questions.length === 0) {
+                questionsDiv.innerHTML = '<div class="loading">暂无题目</div>';
+                return;
+            }
+            
+            let html = '<div class="questions-list">';
+            questions.forEach((q, index) => {
+                html += `
+                    <div class="question-card">
+                        <h4>题目 ${index + 1}</h4>
+                        <div class="question-meta">
+                            <span>难度: ${getDifficultyText(q.difficulty)}</span>
+                            <span>类型: ${q.type}</span>
+                            <span>知识点: ${q.knowledge_points ? q.knowledge_points.join(', ') : '未知'}</span>
+                        </div>
+                        <div class="question-content">${q.content}</div>
+                        ${q.options && q.options.length > 0 ? `
+                            <div class="question-options">
+                                <ul>
+                                    ${q.options.map(option => `<li>${option}</li>`).join('')}
+                                </ul>
+                            </div>
+                        ` : ''}
+                        ${q.solution ? `<div style="margin-top: 10px; padding: 10px; background: #f0f8ff; border-radius: 5px;"><strong>解答:</strong> ${q.solution}</div>` : ''}
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            questionsDiv.innerHTML = html;
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            // 这里可以添加真实的统计逻辑
+            document.getElementById('totalQuestions').textContent = '91';
+            document.getElementById('generatedToday').textContent = '5';
+            document.getElementById('userAccuracy').textContent = '85%';
+            document.getElementById('weakPoints').textContent = '3';
+        }
+
+        // 辅助函数
+        function getLevelText(level) {
+            const levels = {
+                'beginner': '初学者',
+                'intermediate': '中级',
+                'advanced': '高级'
+            };
+            return levels[level] || level;
+        }
+
+        function getDifficultyText(difficulty) {
+            const difficulties = {
+                'easy': '简单',
+                'medium': '中等',
+                'hard': '困难'
+            };
+            return difficulties[difficulty] || difficulty;
+        }
+
+        // 页面加载时更新统计
+        window.onload = function() {
+            updateStats();
+        };
+    </script>
+</body>
+</html>

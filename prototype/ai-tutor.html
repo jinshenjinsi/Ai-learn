@@ -608,6 +608,11 @@
             });
             // 加载数字人（与 dashboard 复用视频源）
             initAssistantAvatar();
+
+            // 刹车：页面离开或隐藏时，停止TTS与视频
+            const stopAll = ()=>{ try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){} try{ const v=document.getElementById('avatarVideo'); if(v){ v.pause(); v.currentTime=0; } }catch(e){} };
+            window.addEventListener('beforeunload', stopAll);
+            document.addEventListener('visibilitychange', ()=>{ if(document.hidden) stopAll(); });
         });
 
         function initAssistantAvatar(){

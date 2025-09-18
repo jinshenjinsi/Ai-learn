@@ -58,6 +58,11 @@ def main():
             'script': 'backend/digital_assistant_api.py',
             'port': 5004,
             'description': '数字人助手服务'
+        },
+        {
+            'script': 'backend/smart_question_api.py',
+            'port': 5005,
+            'description': '智能出题服务'
         }
     ]
     

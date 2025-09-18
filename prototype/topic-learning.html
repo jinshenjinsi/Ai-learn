@@ -624,10 +624,32 @@
             if (stable) params.append('stable', '1');
             fetch(`http://localhost:5003/api/learning/exercises/chapter?${params.toString()}&_t=${Date.now()}`)
                 .then(r => r.json())
-                .then(d => {
+                .then(async d => {
                     if (d.success) {
+                        let exercises = d.exercises || [];
+                        // 若题量不足，回退到智能出题接口补齐
+                        if (!exercises || exercises.length < limit) {
+                            try {
+                                const resp = await fetch('http://localhost:5005/api/smart-questions/generate', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ user_id: parseInt(localStorage.getItem('userId')||'3'), level, subject, count: Math.max(limit - (exercises.length||0), 5) })
+                                });
+                                const data = await resp.json();
+                                if (data && data.success && Array.isArray(data.questions)) {
+                                    const mapped = data.questions.map((q, idx)=>({
+                                        type: q.question_type || q.type || (q.options ? '选择题' : '解答题'),
+                                        question: q.content || q.question_text || q.question || `题目 ${idx+1}`,
+                                        options: q.options || q.choices || null,
+                                        answer: q.answer || q.correct_answer || '参考答案',
+                                        explanation: (q.solution && (q.solution.step_by_step || q.solution)) || ''
+                                    }));
+                                    exercises = exercises.concat(mapped);
+                                }
+                            } catch (e) { /* 忽略补题失败 */ }
+                        }
                         // 统一字段映射到前端结构
-                        currentExercises = (d.exercises || []).map((q, idx) => {
+                        currentExercises = exercises.map((q, idx) => {
                             const solution = q.solution || {};
                             const mergedExplain = [
                                 solution.step_by_step,

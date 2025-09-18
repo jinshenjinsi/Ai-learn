@@ -405,39 +405,72 @@ class EnhancedLearningContentManager:
                 conn = sqlite3.connect(self.db_path)
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                order_clause = 'ORDER BY q.question_id ASC' if stable else 'ORDER BY RANDOM()'
                 if difficulty:
-                    cursor.execute('''
-                        SELECT 
-                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
-                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
-                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
-                            MAX(s.step_by_step_solution) AS step_by_step_solution,
-                            MAX(s.key_concepts) AS key_concepts,
-                            MAX(s.tips) AS tips
-                        FROM questions q
-                        LEFT JOIN solutions s ON q.question_id = s.question_id
-                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.difficulty = ? AND q.is_active = 1
-                        GROUP BY q.question_id
-                        %s
-                        LIMIT ? OFFSET ?
-                    ''' % (order_clause), (level, subject, ch, difficulty, limit, offset))
+                    if stable:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.difficulty = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY q.question_id ASC
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, ch, difficulty, limit, offset))
+                    else:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.difficulty = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY RANDOM()
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, ch, difficulty, limit, offset))
                 else:
-                    cursor.execute('''
-                        SELECT 
-                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
-                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
-                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
-                            MAX(s.step_by_step_solution) AS step_by_step_solution,
-                            MAX(s.key_concepts) AS key_concepts,
-                            MAX(s.tips) AS tips
-                        FROM questions q
-                        LEFT JOIN solutions s ON q.question_id = s.question_id
-                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.is_active = 1
-                        GROUP BY q.question_id
-                        %s
-                        LIMIT ? OFFSET ?
-                    ''' % (order_clause), (level, subject, ch, limit, offset))
+                    if stable:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY q.question_id ASC
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, ch, limit, offset))
+                    else:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY RANDOM()
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, ch, limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
                 return rows
@@ -454,41 +487,76 @@ class EnhancedLearningContentManager:
                 conn = sqlite3.connect(self.db_path)
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                order_clause = 'ORDER BY q.question_id ASC' if stable else 'ORDER BY RANDOM()'
                 if difficulty:
-                    cursor.execute('''
-                        SELECT 
-                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
-                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
-                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
-                            MAX(s.step_by_step_solution) AS step_by_step_solution,
-                            MAX(s.key_concepts) AS key_concepts,
-                            MAX(s.tips) AS tips
-                        FROM questions q
-                        LEFT JOIN solutions s ON q.question_id = s.question_id
-                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
-                          AND q.difficulty = ? AND q.is_active = 1
-                        GROUP BY q.question_id
-                        %s
-                        LIMIT ? OFFSET ?
-                    ''' % (order_clause), (level, subject, chapter, difficulty, limit, offset))
+                    if stable:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                              AND q.difficulty = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY q.question_id ASC
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, chapter, difficulty, limit, offset))
+                    else:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                              AND q.difficulty = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY RANDOM()
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, chapter, difficulty, limit, offset))
                 else:
-                    cursor.execute('''
-                        SELECT 
-                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
-                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
-                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
-                            MAX(s.step_by_step_solution) AS step_by_step_solution,
-                            MAX(s.key_concepts) AS key_concepts,
-                            MAX(s.tips) AS tips
-                        FROM questions q
-                        LEFT JOIN solutions s ON q.question_id = s.question_id
-                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
-                          AND q.is_active = 1
-                        GROUP BY q.question_id
-                        %s
-                        LIMIT ? OFFSET ?
-                    ''' % (order_clause), (level, subject, chapter, limit, offset))
+                    if stable:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                              AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY q.question_id ASC
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, chapter, limit, offset))
+                    else:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                              AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY RANDOM()
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, chapter, limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
 
@@ -498,41 +566,76 @@ class EnhancedLearningContentManager:
                 conn = sqlite3.connect(self.db_path)
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                order_clause = 'ORDER BY q.question_id ASC' if stable else 'ORDER BY RANDOM()'
                 if difficulty:
-                    cursor.execute('''
-                        SELECT 
-                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
-                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
-                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
-                            MAX(s.step_by_step_solution) AS step_by_step_solution,
-                            MAX(s.key_concepts) AS key_concepts,
-                            MAX(s.tips) AS tips
-                        FROM questions q
-                        LEFT JOIN solutions s ON q.question_id = s.question_id
-                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
-                          AND q.difficulty = ? AND q.is_active = 1
-                        GROUP BY q.question_id
-                        %s
-                        LIMIT ? OFFSET ?
-                    ''' % (order_clause), (level, subject, keyword, difficulty, limit, offset))
+                    if stable:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                              AND q.difficulty = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY q.question_id ASC
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, keyword, difficulty, limit, offset))
+                    else:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                              AND q.difficulty = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY RANDOM()
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, keyword, difficulty, limit, offset))
                 else:
-                    cursor.execute('''
-                        SELECT 
-                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
-                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
-                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
-                            MAX(s.step_by_step_solution) AS step_by_step_solution,
-                            MAX(s.key_concepts) AS key_concepts,
-                            MAX(s.tips) AS tips
-                        FROM questions q
-                        LEFT JOIN solutions s ON q.question_id = s.question_id
-                        WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
-                          AND q.is_active = 1
-                        GROUP BY q.question_id
-                        %s
-                        LIMIT ? OFFSET ?
-                    ''' % (order_clause), (level, subject, keyword, limit, offset))
+                    if stable:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                              AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY q.question_id ASC
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, keyword, limit, offset))
+                    else:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.chapter LIKE '%' || ? || '%'
+                              AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY RANDOM()
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, keyword, limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
 
@@ -541,39 +644,72 @@ class EnhancedLearningContentManager:
                 conn = sqlite3.connect(self.db_path)
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
-                order_clause = 'ORDER BY q.question_id ASC' if stable else 'ORDER BY RANDOM()'
                 if difficulty:
-                    cursor.execute('''
-                        SELECT 
-                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
-                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
-                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
-                            MAX(s.step_by_step_solution) AS step_by_step_solution,
-                            MAX(s.key_concepts) AS key_concepts,
-                            MAX(s.tips) AS tips
-                        FROM questions q
-                        LEFT JOIN solutions s ON q.question_id = s.question_id
-                        WHERE q.grade_level = ? AND q.subject = ? AND q.is_active = 1 AND q.difficulty = ?
-                        GROUP BY q.question_id
-                        %s
-                        LIMIT ? OFFSET ?
-                    ''' % (order_clause), (level, subject, difficulty, limit, offset))
+                    if stable:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.is_active = 1 AND q.difficulty = ?
+                            GROUP BY q.question_id
+                            ORDER BY q.question_id ASC
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, difficulty, limit, offset))
+                    else:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.is_active = 1 AND q.difficulty = ?
+                            GROUP BY q.question_id
+                            ORDER BY RANDOM()
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, difficulty, limit, offset))
                 else:
-                    cursor.execute('''
-                        SELECT 
-                            q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
-                            q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
-                            q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
-                            MAX(s.step_by_step_solution) AS step_by_step_solution,
-                            MAX(s.key_concepts) AS key_concepts,
-                            MAX(s.tips) AS tips
-                        FROM questions q
-                        LEFT JOIN solutions s ON q.question_id = s.question_id
-                        WHERE q.grade_level = ? AND q.subject = ? AND q.is_active = 1
-                        GROUP BY q.question_id
-                        %s
-                        LIMIT ? OFFSET ?
-                    ''' % (order_clause), (level, subject, limit, offset))
+                    if stable:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY q.question_id ASC
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, limit, offset))
+                    else:
+                        cursor.execute('''
+                            SELECT 
+                                q.question_id, q.subject, q.grade, q.grade_level, q.source, q.exam_year, q.exam_type,
+                                q.chapter, q.knowledge_point, q.question_type, q.content, q.options, q.answer,
+                                q.difficulty, q.score, q.estimated_time, q.hint, q.is_active,
+                                MAX(s.step_by_step_solution) AS step_by_step_solution,
+                                MAX(s.key_concepts) AS key_concepts,
+                                MAX(s.tips) AS tips
+                            FROM questions q
+                            LEFT JOIN solutions s ON q.question_id = s.question_id
+                            WHERE q.grade_level = ? AND q.subject = ? AND q.is_active = 1
+                            GROUP BY q.question_id
+                            ORDER BY RANDOM()
+                            LIMIT ? OFFSET ?
+                        ''', (level, subject, limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
 

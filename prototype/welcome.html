@@ -34,7 +34,7 @@
             justify-content: center;
             position: relative;
             overflow: hidden;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            background: linear-gradient(135deg, rgba(102,126,234,0.7) 0%, rgba(118,75,162,0.7) 50%, rgba(240,147,251,0.6) 100%);
             background-size: 400% 400%;
             animation: gradientShift 15s ease infinite;
         }
@@ -54,6 +54,25 @@
             background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><radialGradient id="a" cx="50%" cy="50%"><stop offset="0%" stop-color="%23ffffff" stop-opacity="0.1"/><stop offset="100%" stop-color="%23ffffff" stop-opacity="0"/></radialGradient></defs><circle cx="200" cy="200" r="100" fill="url(%23a)"/><circle cx="800" cy="300" r="150" fill="url(%23a)"/><circle cx="400" cy="700" r="120" fill="url(%23a)"/></svg>') no-repeat center center;
             background-size: cover;
             opacity: 0.1;
+        }
+
+        /* 新增：欢迎页背景图层（请将图片放到 prototype/images/welcome-bg.jpg） */
+        .hero-photo {
+            position: absolute;
+            inset: 0;
+            background: url('images/welcome-bg.jpg') center center / cover no-repeat;
+            z-index: 0;
+            filter: saturate(1.05) contrast(1.05);
+        }
+
+        /* 新增：暗色遮罩增强前景文字对比度 */
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.35));
+            z-index: 1;
+            /* 确保不拦截点击 */
+            pointer-events: none;
         }
 
         .container {
@@ -159,7 +178,7 @@
 
         .features-section {
             padding: 100px 0;
-            background: white;
+            background: linear-gradient(180deg, #e3f0ff 0%, #d6e7ff 100%);
             position: relative;
         }
 
@@ -701,17 +720,19 @@
 
     <!-- 主要内容区域 -->
     <section class="hero-section">
+        <div class="hero-photo"></div>
+        <div class="hero-overlay"></div>
         <div class="hero-bg"></div>
         <div class="container">
             <div class="hero-content">
-                <h1 class="hero-title">AI自习室</h1>
-                <p class="hero-subtitle">智能学习，成就未来</p>
+                <h1 class="hero-title" style="text-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 2px 4px rgba(0,0,0,0.6);">AI自习室</h1>
+                <p class="hero-subtitle" style="text-shadow: 0 4px 14px rgba(0,0,0,0.55), 0 1px 3px rgba(0,0,0,0.65);">智能学习，成就未来</p>
                 <p class="hero-description">
                     AI自习室是一个基于人工智能的个性化学习平台，通过智能评估、自适应学习路径和AI导师指导，
                     帮助学生从小学到高中全面提升学习能力，最终达到全国竞赛水平。
                 </p>
                 <div class="cta-buttons">
-                    <a href="login.html" class="btn btn-primary">开始学习</a>
+                    <a href="login.html" class="btn btn-primary" id="startLearningBtn">开始学习</a>
                     <a href="register.html" class="btn btn-secondary">注册账户</a>
                     <a href="index.html" class="btn btn-secondary">功能演示</a>
                 </div>
@@ -947,6 +968,14 @@
                 setTimeout(() => {
                     this.showBubbleMessage("点击我开始对话，或者按🎤按钮说话！");
                 }, 3000);
+
+                // 确保“开始学习”可点击
+                const startBtn = document.getElementById('startLearningBtn');
+                if (startBtn) {
+                    startBtn.addEventListener('click', (e) => {
+                        // 让链接正常跳转
+                    });
+                }
                 
                 // 页面点击事件 - 用户交互后允许语音播放
                 document.addEventListener('click', () => {
@@ -1181,9 +1210,10 @@
             
             showWelcomeMessage() {
                 // 延迟播放欢迎语音
-                setTimeout(() => {
-                    this.playWelcomeIntro();
-                }, 1000);
+                // 兼容多浏览器：交互后更易播放
+                const tryPlay = () => this.playWelcomeIntro();
+                setTimeout(tryPlay, 800);
+                document.addEventListener('click', tryPlay, { once: true });
             }
             
             isUserLoggedIn() {
@@ -1441,6 +1471,14 @@
             } else {
                 console.error('数字人元素未找到！');
             }
+
+            // 刹车：页面切换或隐藏时，停止语音与视频
+            function stopAllMedia(){
+                try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e) {}
+                try { const v = document.getElementById('avatarVideo'); if (v) { v.pause(); v.currentTime = 0; } } catch(e) {}
+            }
+            window.addEventListener('beforeunload', stopAllMedia);
+            document.addEventListener('visibilitychange', ()=>{ if (document.hidden) stopAllMedia(); });
         });
     </script>
 </body>
