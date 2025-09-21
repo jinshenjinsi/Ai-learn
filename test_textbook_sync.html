@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教材同步章节测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .chapter { margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        .chapter-title { font-weight: bold; color: #333; }
+        .course-list { margin-left: 20px; }
+        .course { margin: 5px 0; color: #666; }
+    </style>
+</head>
+<body>
+    <h1>教材同步章节测试</h1>
+    <div id="content">加载中...</div>
+
+    <script>
+        async function loadTextbookSync() {
+            try {
+                const response = await fetch('http://localhost:5003/api/learning/plan/L4?subject=数学');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const courses = data.plan.subjects['数学'];
+                    const content = document.getElementById('content');
+                    
+                    // 按章节分组
+                    const chapterMap = {};
+                    courses.forEach(course => {
+                        if (!chapterMap[course.chapter]) {
+                            chapterMap[course.chapter] = [];
+                        }
+                        chapterMap[course.chapter].push(course);
+                    });
+                    
+                    // 显示章节
+                    let html = `<h2>L4数学教材同步章节 (共${courses.length}门课程)</h2>`;
+                    
+                    Object.keys(chapterMap).sort().forEach(chapter => {
+                        html += `<div class="chapter">`;
+                        html += `<div class="chapter-title">${chapter} (${chapterMap[chapter].length}门课程)</div>`;
+                        html += `<div class="course-list">`;
+                        chapterMap[chapter].forEach(course => {
+                            html += `<div class="course">- ${course.title}</div>`;
+                        });
+                        html += `</div></div>`;
+                    });
+                    
+                    content.innerHTML = html;
+                } else {
+                    document.getElementById('content').innerHTML = '加载失败: ' + data.message;
+                }
+            } catch (error) {
+                document.getElementById('content').innerHTML = '错误: ' + error.message;
+            }
+        }
+        
+        // 页面加载时执行
+        window.addEventListener('load', loadTextbookSync);
+    </script>
+</body>
+</html>

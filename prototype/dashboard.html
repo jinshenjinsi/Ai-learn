@@ -45,6 +45,39 @@
 
         .nav-links { display: flex; align-items: center; gap: 10px; }
         .admin-link { background:#3182ce; color:#fff; padding:8px 12px; border-radius:6px; text-decoration:none; font-size:0.9em; }
+        
+        .grade-selector {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .grade-selector label {
+            font-size: 0.9em;
+            color: #4a5568;
+            font-weight: 500;
+        }
+        
+        .grade-selector select {
+            padding: 6px 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            background: white;
+            color: #2d3748;
+            font-size: 0.9em;
+            cursor: pointer;
+            min-width: 120px;
+        }
+        
+        .grade-selector select:focus {
+            outline: none;
+            border-color: #3182ce;
+            box-shadow: 0 0 0 2px rgba(49, 130, 206, 0.2);
+        }
 
         .user-info {
             display: flex;
@@ -397,6 +430,21 @@
                 flex-direction: column;
                 gap: 10px;
             }
+            
+            .nav-links {
+                flex-direction: column;
+                gap: 10px;
+                width: 100%;
+            }
+            
+            .grade-selector {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .grade-selector select {
+                min-width: 150px;
+            }
         }
 
         /* 数字人助手样式 */
@@ -707,6 +755,16 @@
             <div class="logo">🎓 AI自习室</div>
             <div class="nav-links">
                 <a href="admin-users.html" class="admin-link" id="adminLink" style="display:none;">👥 用户管理</a>
+                <div class="grade-selector" id="gradeSelector">
+                    <label for="gradeSelect">年级:</label>
+                    <select id="gradeSelect" onchange="switchGrade()">
+                        <option value="L1">初一 (L1)</option>
+                        <option value="L2">初二 (L2)</option>
+                        <option value="L3">初三 (L3)</option>
+                        <option value="L4">初二 (L4)</option>
+                        <option value="L5">初三 (L5)</option>
+                    </select>
+                </div>
             </div>
             <div class="user-info">
                 <div class="user-avatar" id="userAvatar">张</div>
@@ -948,7 +1006,7 @@
         function loadUserProgress() {
             if (userData.user_id) {
                 // 从后端获取用户学习进度
-                fetch(`http://localhost:5002/api/user/progress/${userData.user_id}`)
+                fetch(`http://localhost:5000/api/user/progress/${userData.user_id}`)
                     .then(response => response.json())
                     .then(data => {
                         if (data.success) {
@@ -985,7 +1043,7 @@
 
         function getRealProgress(userId) {
             // 从后端API获取真实的学习进度数据
-            return fetch(`http://localhost:5002/api/user/progress/${userId}`)
+            return fetch(`http://localhost:5000/api/user/progress/${userId}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
@@ -1025,7 +1083,7 @@
             }
             
             // 从后端API获取真实统计数据
-            fetch(`http://localhost:5002/api/user/stats/${userId}`)
+            fetch(`http://localhost:5000/api/user/stats/${userId}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
@@ -1085,7 +1143,7 @@
             // 从后端获取真实的学习内容
             const userLevel = userData.grade_level || 'L4';
             
-            fetch(`http://localhost:5003/api/learning/plan/${userLevel}?subject=${subject}`)
+            fetch(`http://localhost:5003/api/learning/plan/${userLevel}?subject=${encodeURIComponent(subject)}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
@@ -1121,7 +1179,25 @@
                 chapterMap[ch].total_duration += (c.duration || 0);
             });
 
-            const topicsHtml = Object.entries(chapterMap).map(([chapterName, data]) => {
+            // 按章节正序排列
+            const sortedChapters = Object.entries(chapterMap).sort(([a], [b]) => {
+                const getChapterNumber = (chapter) => {
+                    const match = chapter.match(/第([一二三四五六七八九十百千万]+)章/);
+                    if (match) {
+                        const chineseNumbers = {
+                            '一': 1, '二': 2, '三': 3, '四': 4, '五': 5,
+                            '六': 6, '七': 7, '八': 8, '九': 9, '十': 10,
+                            '十一': 11, '十二': 12, '十三': 13, '十四': 14, '十五': 15,
+                            '十六': 16, '十七': 17, '十八': 18, '十九': 19, '二十': 20
+                        };
+                        return chineseNumbers[match[1]] || 0;
+                    }
+                    return 0;
+                };
+                return getChapterNumber(a) - getChapterNumber(b);
+            });
+
+            const topicsHtml = sortedChapters.map(([chapterName, data]) => {
                 const progress = Math.floor(Math.random() * 100);
                 const icon = data.icon;
                 return `
@@ -1304,7 +1380,7 @@
         function viewWeeklySchedule(subject) {
             const userLevel = userData.grade_level || 'L4';
             
-            fetch(`http://localhost:5003/api/learning/schedule/${userLevel}/${subject}`)
+            fetch(`http://localhost:5003/api/learning/schedule/${userLevel}/${encodeURIComponent(subject)}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
@@ -1416,6 +1492,8 @@
                 window.location.href = 'login.html';
             }
         }
+
+
 
         // 定期更新统计数据
         setInterval(updateStats, 30000); // 每30秒更新一次
@@ -1775,13 +1853,36 @@
         // 仅管理员显示入口（且仅本地环境）
         (function(){
             var link = document.getElementById('adminLink');
+            var gradeSelector = document.getElementById('gradeSelector');
             var user = {};
             try { user = JSON.parse(localStorage.getItem('userData') || '{}'); } catch(e){}
             var isLocal = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
             if(link && isLocal && user && user.is_admin === true){
                 link.style.display = 'inline-block';
             }
+            if(gradeSelector && user && user.is_admin === true){
+                gradeSelector.style.display = 'flex';
+                // 设置当前年级
+                var currentGrade = user.grade_level || 'L4';
+                document.getElementById('gradeSelect').value = currentGrade;
+            }
         })();
+
+        // 年级切换功能
+        function switchGrade() {
+            const gradeSelect = document.getElementById('gradeSelect');
+            const selectedGrade = gradeSelect.value;
+            
+            if (selectedGrade) {
+                // 更新用户数据中的年级
+                const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+                userData.grade_level = selectedGrade;
+                localStorage.setItem('userData', JSON.stringify(userData));
+                
+                // 重新加载页面内容
+                location.reload();
+            }
+        }
     </script>
 </body>
 </html>

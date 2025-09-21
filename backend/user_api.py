@@ -7,6 +7,10 @@
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 from user_auth import user_auth
 import json
 

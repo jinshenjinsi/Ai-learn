@@ -10,7 +10,7 @@ import sqlite3
 import json
 from typing import List, Dict, Tuple
 
-DB = 'enhanced_ai_study.db'
+DB = 'data/enhanced_ai_study.db'
 
 GRADE_LEVEL_MAP = {
     '七年级上': 'L3',

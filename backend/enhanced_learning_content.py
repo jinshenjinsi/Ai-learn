@@ -11,12 +11,11 @@ from typing import Dict, List, Any, Optional
 
 class EnhancedLearningContentManager:
     def __init__(self, db_path='enhanced_ai_study.db'):
-        # 统一到项目根目录数据库，避免不同工作目录产生多份db
+        # 使用backend/data目录下的数据库文件
         import os
         backend_dir = os.path.dirname(os.path.abspath(__file__))
-        project_root = os.path.dirname(backend_dir)
         if not os.path.isabs(db_path):
-            db_path = os.path.join(project_root, db_path)
+            db_path = os.path.join(backend_dir, 'data', db_path)
         self.db_path = db_path
     
     def get_content_by_level(self, level: str) -> Optional[Dict[str, Any]]:
@@ -30,7 +29,7 @@ class EnhancedLearningContentManager:
             cursor.execute('''
                 SELECT * FROM courses 
                 WHERE grade_level = ? AND is_active = 1
-                ORDER BY subject, chapter, section
+                ORDER BY subject, course_id
             ''', (level,))
             
             courses = cursor.fetchall()
@@ -87,6 +86,14 @@ class EnhancedLearningContentManager:
             
             subjects[subject]['topics'][chapter]['lessons'].append(lesson)
         
+        # 对每个学科的章节进行排序
+        for subject in subjects:
+            # 按章节名称排序（第十一章、第十二章等）
+            sorted_topics = {}
+            for chapter in sorted(subjects[subject]['topics'].keys(), key=lambda x: self._get_chapter_order(x)):
+                sorted_topics[chapter] = subjects[subject]['topics'][chapter]
+            subjects[subject]['topics'] = sorted_topics
+        
         content = {
             'grade': grade_info['grade'],
             'age_range': grade_info['age_range'],
@@ -94,6 +101,23 @@ class EnhancedLearningContentManager:
         }
         
         return content
+    
+    def _get_chapter_order(self, chapter: str) -> int:
+        """获取章节排序顺序"""
+        # 提取章节数字（支持中文数字）
+        import re
+        match = re.search(r'第([一二三四五六七八九十]+)章', chapter)
+        if match:
+            chinese_nums = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10}
+            chinese_num = match.group(1)
+            if chinese_num in chinese_nums:
+                return chinese_nums[chinese_num]
+            elif chinese_num.startswith('十') and len(chinese_num) > 1:
+                # 处理十一、十二等
+                return 10 + chinese_nums.get(chinese_num[1], 0)
+            elif chinese_num == '二十':
+                return 20
+        return 999  # 无法识别的章节排在最后
     
     def _get_grade_info(self, level: str) -> Dict[str, str]:
         """获取等级信息"""
@@ -170,10 +194,16 @@ class EnhancedLearningContentManager:
         try:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
+            # 按最小 course_id 稳定排序，确保与教材编排一致
             cursor.execute('''
-                SELECT DISTINCT chapter FROM courses
-                WHERE grade_level = ? AND subject = ? AND is_active = 1
-                ORDER BY chapter
+                SELECT chapter
+                FROM (
+                    SELECT chapter, MIN(course_id) AS first_id
+                    FROM courses
+                    WHERE grade_level = ? AND subject = ? AND is_active = 1
+                    GROUP BY chapter
+                ) t
+                ORDER BY t.first_id
             ''', (level, subject))
             topics = [row[0] for row in cursor.fetchall()]
             conn.close()
@@ -189,6 +219,8 @@ class EnhancedLearningContentManager:
             conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
             
+            print(f"🔍 查询学习计划: level={level}, subject={subject}")
+            
             if subject:
                 cursor.execute('''
                     SELECT * FROM courses 
@@ -203,10 +235,13 @@ class EnhancedLearningContentManager:
                 ''', (level,))
             
             courses = cursor.fetchall()
+            print(f"🔍 查询到 {len(courses)} 门课程")
+            
             conn.close()
             
             # 生成学习计划
             plan = self._generate_learning_plan(courses, level, subject)
+            print(f"🔍 生成的学习计划: {plan}")
             return plan
             
         except Exception as e:
@@ -238,11 +273,16 @@ class EnhancedLearningContentManager:
             'subjects': {}
         }
         
-        # 按学科分组
+        # 按学科分组，并按course_id排序
         subjects_data: Dict[str, List[Dict[str, Any]]] = {}
         for c in simple_courses:
             subj = c['subject']
             subjects_data.setdefault(subj, []).append(c)
+        
+        # 对每个学科的课程按course_id排序
+        for subj in subjects_data:
+            subjects_data[subj].sort(key=lambda x: x.get('course_id', 0))
+        
         plan['subjects'] = subjects_data
         
         # 生成周计划（假设每周学习<=600分钟）
@@ -321,7 +361,7 @@ class EnhancedLearningContentManager:
                     'content': course['content'],
                     'difficulty': course['difficulty'],
                     'duration': course['duration'],
-                    'knowledge_points': json.loads(course['knowledge_points']) if course['knowledge_points'] else [],
+                    'knowledge_points': course['knowledge_points'].split(',') if course['knowledge_points'] and course['knowledge_points'].strip() else [],
                     'videos': videos_map.get(course['course_id'], [])
                 }
                 lessons.append(lesson)
@@ -401,6 +441,9 @@ class EnhancedLearningContentManager:
             chapter = (chapter or '').strip()
             difficulty = (difficulty or '').strip() if difficulty else None
 
+            # 为了消除重复题目（同内容不同ID），查询时放大抓取量，后续在内存中按 content 去重
+            fetch_limit = max(limit * 5, 50)
+
             def query_with(ch: str) -> List[sqlite3.Row]:
                 conn = sqlite3.connect(self.db_path)
                 conn.row_factory = sqlite3.Row
@@ -421,7 +464,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY q.question_id ASC
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, ch, difficulty, limit, offset))
+                        ''', (level, subject, ch, difficulty, fetch_limit, offset))
                     else:
                         cursor.execute('''
                             SELECT 
@@ -437,7 +480,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY RANDOM()
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, ch, difficulty, limit, offset))
+                        ''', (level, subject, ch, difficulty, fetch_limit, offset))
                 else:
                     if stable:
                         cursor.execute('''
@@ -454,7 +497,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY q.question_id ASC
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, ch, limit, offset))
+                        ''', (level, subject, ch, fetch_limit, offset))
                     else:
                         cursor.execute('''
                             SELECT 
@@ -470,7 +513,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY RANDOM()
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, ch, limit, offset))
+                        ''', (level, subject, ch, fetch_limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
                 return rows
@@ -504,7 +547,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY q.question_id ASC
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, chapter, difficulty, limit, offset))
+                        ''', (level, subject, chapter, difficulty, fetch_limit, offset))
                     else:
                         cursor.execute('''
                             SELECT 
@@ -521,7 +564,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY RANDOM()
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, chapter, difficulty, limit, offset))
+                        ''', (level, subject, chapter, difficulty, fetch_limit, offset))
                 else:
                     if stable:
                         cursor.execute('''
@@ -539,7 +582,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY q.question_id ASC
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, chapter, limit, offset))
+                        ''', (level, subject, chapter, fetch_limit, offset))
                     else:
                         cursor.execute('''
                             SELECT 
@@ -556,7 +599,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY RANDOM()
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, chapter, limit, offset))
+                        ''', (level, subject, chapter, fetch_limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
 
@@ -583,7 +626,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY q.question_id ASC
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, keyword, difficulty, limit, offset))
+                        ''', (level, subject, keyword, difficulty, fetch_limit, offset))
                     else:
                         cursor.execute('''
                             SELECT 
@@ -600,7 +643,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY RANDOM()
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, keyword, difficulty, limit, offset))
+                        ''', (level, subject, keyword, difficulty, fetch_limit, offset))
                 else:
                     if stable:
                         cursor.execute('''
@@ -618,7 +661,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY q.question_id ASC
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, keyword, limit, offset))
+                        ''', (level, subject, keyword, fetch_limit, offset))
                     else:
                         cursor.execute('''
                             SELECT 
@@ -635,7 +678,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY RANDOM()
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, keyword, limit, offset))
+                        ''', (level, subject, keyword, fetch_limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
 
@@ -660,7 +703,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY q.question_id ASC
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, difficulty, limit, offset))
+                        ''', (level, subject, difficulty, fetch_limit, offset))
                     else:
                         cursor.execute('''
                             SELECT 
@@ -676,7 +719,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY RANDOM()
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, difficulty, limit, offset))
+                        ''', (level, subject, difficulty, fetch_limit, offset))
                 else:
                     if stable:
                         cursor.execute('''
@@ -693,7 +736,7 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY q.question_id ASC
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, limit, offset))
+                        ''', (level, subject, fetch_limit, offset))
                     else:
                         cursor.execute('''
                             SELECT 
@@ -709,15 +752,21 @@ class EnhancedLearningContentManager:
                             GROUP BY q.question_id
                             ORDER BY RANDOM()
                             LIMIT ? OFFSET ?
-                        ''', (level, subject, limit, offset))
+                        ''', (level, subject, fetch_limit, offset))
                 rows = cursor.fetchall()
                 conn.close()
 
+            # 在内存中按 content 去重，并裁剪到 limit 条
+            seen_contents = set()
             exercises: List[Dict[str, Any]] = []
             for r in rows:
+                content = r['content'] or ''
+                if content in seen_contents:
+                    continue
+                seen_contents.add(content)
                 exercises.append({
                     'question_id': r['question_id'],
-                    'content': r['content'],
+                    'content': content,
                     'question_type': r['question_type'],
                     'options': json.loads(r['options']) if r['options'] else None,
                     'answer': r['answer'],
@@ -730,6 +779,9 @@ class EnhancedLearningContentManager:
                         'tips': r['tips']
                     } if r['step_by_step_solution'] else None
                 })
+                if len(exercises) >= limit:
+                    break
+
             return exercises
         except Exception as e:
             print(f"❌ 获取章节练习题失败: {e}")

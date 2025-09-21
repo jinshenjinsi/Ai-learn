@@ -7,11 +7,19 @@
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 from enhanced_learning_content import enhanced_learning_content
 import json
 
 app = Flask(__name__)
 CORS(app)
+
+# 配置Flask支持UTF-8
+app.config['JSON_AS_ASCII'] = False
+app.config['JSONIFY_MIMETYPE'] = 'application/json; charset=utf-8'
 
 @app.route('/api/learning/content/<level>', methods=['GET'])
 def get_content(level):
@@ -47,7 +55,26 @@ def get_topics(level, subject):
 def get_lessons(level, subject, topic):
     """获取指定主题的所有课程"""
     try:
+        # 修复URL编码问题
+        import urllib.parse
+        subject = urllib.parse.unquote(subject)
+        topic = urllib.parse.unquote(topic)
+        
+        try:
+            if not subject.isascii():
+                subject = subject.encode('latin1').decode('utf-8')
+        except:
+            pass
+            
+        try:
+            if not topic.isascii():
+                topic = topic.encode('latin1').decode('utf-8')
+        except:
+            pass
+        
+        print(f"🔍 获取课程: level={level}, subject={subject}, topic={topic}")
         lessons = enhanced_learning_content.get_lessons_by_topic(level, subject, topic)
+        print(f"🔍 找到课程: {len(lessons)}门")
         return jsonify({'success': True, 'lessons': lessons})
     except Exception as e:
         return jsonify({'success': False, 'message': f'获取课程失败: {str(e)}'}), 500
@@ -57,12 +84,30 @@ def get_learning_plan(level):
     """获取学习计划"""
     try:
         subject = request.args.get('subject')
+        print(f"🔍 API接收参数: level={level}, subject={subject}")
+        
+        # 修复URL编码问题
+        if subject:
+            import urllib.parse
+            # 先尝试URL解码
+            subject = urllib.parse.unquote(subject)
+            # 如果还是乱码，尝试UTF-8解码
+            try:
+                if not subject.isascii():
+                    subject = subject.encode('latin1').decode('utf-8')
+            except:
+                pass
+            print(f"🔍 解码后subject: {subject}")
+        
         plan = enhanced_learning_content.get_learning_plan(level, subject)
+        print(f"🔍 API返回plan: {plan}")
+        
         if not plan:
             return jsonify({'success': False, 'message': '未找到学习计划'}), 404
         
         return jsonify({'success': True, 'plan': plan})
     except Exception as e:
+        print(f"❌ API获取学习计划失败: {e}")
         return jsonify({'success': False, 'message': f'获取学习计划失败: {str(e)}'}), 500
 
 @app.route('/api/learning/schedule/<level>/<subject>', methods=['GET'])
@@ -128,6 +173,25 @@ def get_chapter_exercises():
         subject = request.args.get('subject')
         chapter = request.args.get('chapter')
         difficulty = request.args.get('difficulty')
+        
+        # 修复URL编码问题
+        if subject:
+            import urllib.parse
+            subject = urllib.parse.unquote(subject)
+            try:
+                if not subject.isascii():
+                    subject = subject.encode('latin1').decode('utf-8')
+            except:
+                pass
+        
+        if chapter:
+            import urllib.parse
+            chapter = urllib.parse.unquote(chapter)
+            try:
+                if not chapter.isascii():
+                    chapter = chapter.encode('latin1').decode('utf-8')
+            except:
+                pass
         # 兼容：limit 直接指定优先；否则使用 page/page_size 计算
         page = int(request.args.get('page', '1') or '1')
         page_size = int(request.args.get('page_size', '10') or '10')

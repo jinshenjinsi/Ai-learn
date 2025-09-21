@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员测试</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+        }
+        
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        h1 {
+            color: #4a5568;
+            margin-bottom: 30px;
+        }
+        
+        .btn {
+            background: #3182ce;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: #2c5aa0;
+            transform: translateY(-2px);
+        }
+        
+        .btn-admin {
+            background: #e53e3e;
+        }
+        
+        .btn-admin:hover {
+            background: #c53030;
+        }
+        
+        .info {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #3182ce;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 管理员测试工具</h1>
+        
+        <div class="info">
+            <h3>功能说明：</h3>
+            <p>• 管理员可以查看任何年级的课程</p>
+            <p>• 年级选择器会显示在导航栏</p>
+            <p>• 切换年级后页面会重新加载</p>
+        </div>
+        
+        <button class="btn btn-admin" onclick="setAdminUser()">设置管理员用户</button>
+        <button class="btn" onclick="goToDashboard()">进入学习中心</button>
+        <button class="btn" onclick="setNormalUser()">设置普通用户</button>
+        
+        <div class="info">
+            <h3>当前用户信息：</h3>
+            <div id="userInfo">未设置</div>
+        </div>
+    </div>
+
+    <script>
+        function setAdminUser() {
+            const adminUserData = {
+                user_id: 999,
+                username: '管理员',
+                email: 'admin@example.com',
+                grade: '初二',
+                grade_level: 'L4',
+                is_admin: true
+            };
+            
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('userData', JSON.stringify(adminUserData));
+            
+            updateUserInfo();
+            alert('管理员用户已设置！');
+        }
+        
+        function setNormalUser() {
+            const normalUserData = {
+                user_id: 888,
+                username: '普通用户',
+                email: 'user@example.com',
+                grade: '初二',
+                grade_level: 'L4',
+                is_admin: false
+            };
+            
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('userData', JSON.stringify(normalUserData));
+            
+            updateUserInfo();
+            alert('普通用户已设置！');
+        }
+        
+        function goToDashboard() {
+            window.location.href = 'dashboard.html';
+        }
+        
+        function updateUserInfo() {
+            const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+            const userInfoDiv = document.getElementById('userInfo');
+            
+            if (userData.username) {
+                userInfoDiv.innerHTML = `
+                    <p><strong>用户名：</strong>${userData.username}</p>
+                    <p><strong>年级：</strong>${userData.grade} (${userData.grade_level})</p>
+                    <p><strong>管理员：</strong>${userData.is_admin ? '是' : '否'}</p>
+                `;
+            } else {
+                userInfoDiv.textContent = '未设置';
+            }
+        }
+        
+        // 页面加载时更新用户信息
+        window.addEventListener('load', updateUserInfo);
+    </script>
+</body>
+</html>

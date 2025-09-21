@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime
 
 def connect_db():
-    return sqlite3.connect('enhanced_ai_study.db')
+    return sqlite3.connect('data/enhanced_ai_study.db')
 
 def make_choice(options, correct_idx):
     """生成选择题选项"""
@@ -63,6 +63,7 @@ def generate_chemistry_questions():
             questions_data.append({
                 'question_id': question_id,
                 'subject': '化学',
+                'grade': '初二',
                 'grade_level': 'L4',
                 'chapter': chapter,
                 'difficulty': difficulty,
@@ -104,6 +105,7 @@ def generate_chemistry_questions():
             questions_data.append({
                 'question_id': question_id,
                 'subject': '化学',
+                'grade': '初二',
                 'grade_level': 'L4',
                 'chapter': chapter,
                 'difficulty': difficulty,
@@ -145,6 +147,7 @@ def generate_chemistry_questions():
             questions_data.append({
                 'question_id': question_id,
                 'subject': '化学',
+                'grade': '初二',
                 'grade_level': 'L4',
                 'chapter': chapter,
                 'difficulty': difficulty,
@@ -186,6 +189,7 @@ def generate_chemistry_questions():
             questions_data.append({
                 'question_id': question_id,
                 'subject': '化学',
+                'grade': '初二',
                 'grade_level': 'L4',
                 'chapter': chapter,
                 'difficulty': difficulty,
@@ -227,6 +231,7 @@ def generate_chemistry_questions():
             questions_data.append({
                 'question_id': question_id,
                 'subject': '化学',
+                'grade': '初二',
                 'grade_level': 'L4',
                 'chapter': chapter,
                 'difficulty': difficulty,
@@ -242,10 +247,10 @@ def generate_chemistry_questions():
     for q in questions_data:
         cursor.execute('''
             INSERT OR REPLACE INTO questions 
-            (question_id, subject, grade_level, chapter, difficulty, content, options, answer, score, estimated_time)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (question_id, subject, grade, grade_level, chapter, difficulty, content, options, answer, score, estimated_time)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ''', (
-            q['question_id'], q['subject'], q['grade_level'], q['chapter'], 
+            q['question_id'], q['subject'], q['grade'], q['grade_level'], q['chapter'], 
             q['difficulty'], q['question'], str(q['options']), q['answer'], 
             q['score'], q['estimated_time']
         ))
